@@ -1763,8 +1763,8 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
       <h3 style={{ fontSize: 14, fontWeight: 700, color: pc, marginBottom: 10 }}>הודעות פעילות</h3>
       {notifications.length === 0 && <Empty icon="📭" text="אין הודעות עדיין" />}
       {[...notifications].reverse().map(n => (
-        <NotifCard key={n.id} notif={n} typeLabel={typeLabel} typeColor={typeColor} onToggle={() => toggleNotif(n.id)}
-          onEdit={newText => editNotif(n.id, newText)}
+        <NotifCard key={n.id} notif={n} defaultExp={defaultExp()} typeLabel={typeLabel} typeColor={typeColor} onToggle={() => toggleNotif(n.id)}
+          onEdit={(newText, exp) => editNotif(n.id, newText, exp)}
           onDelete={() => askConfirm("למחוק הודעה זו?", () => upd.notifications(notifications.filter(x => x.id !== n.id)))}
           pc={pc} sc={sc} />
       ))}
@@ -1772,10 +1772,11 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
   );
 }
 
-function NotifCard({ notif, typeLabel, typeColor, onToggle, onEdit, onDelete, pc }) {
+function NotifCard({ notif, defaultExp, typeLabel, typeColor, onToggle, onEdit, onDelete, pc }) {
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(notif.text);
-  const [editExp, setEditExp] = useState(notif.expiresAt || "");
+  const [editExp, setEditExp] = useState(notif.expiresAt || defaultExp || "");
+  const [editNoExp, setEditNoExp] = useState(!notif.expiresAt);
   const color = typeColor[notif.type] || pc;
   const expired = notifExpired(notif);
 
@@ -1788,20 +1789,28 @@ function NotifCard({ notif, typeLabel, typeColor, onToggle, onEdit, onDelete, pc
       {editing ? (
         <div>
           <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={2} style={{ ...S.input, resize: "none", marginBottom: 8 }} />
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>בתוקף עד</span>
-            <input type="datetime-local" value={editExp} onChange={e => setEditExp(e.target.value)} style={{ ...S.input, marginBottom: 0, flex: "1 1 170px", padding: "6px 8px" }} />
-            {editExp && <button onClick={() => setEditExp("")} style={{ background: "transparent", border: "none", color: "#64748b", fontSize: 12, textDecoration: "underline", cursor: "pointer" }}>בלי תפוגה</button>}
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginBottom: 4 }}>תאריך תפוגה</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
+            <input type="datetime-local" value={editExp} disabled={editNoExp} onChange={e => setEditExp(e.target.value)}
+              style={{ ...S.input, marginBottom: 0, flex: "1 1 170px", padding: "6px 8px", opacity: editNoExp ? 0.45 : 1 }} />
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, color: "#334155", cursor: "pointer" }}>
+              <input type="checkbox" checked={editNoExp} onChange={e => setEditNoExp(e.target.checked)} style={{ width: 17, height: 17 }} />
+              בלי תפוגה
+            </label>
           </div>
           <div style={{ display: "flex", gap: 6, marginBottom: 0 }}>
-            <button onClick={() => { onEdit(editText, editExp); setEditing(false); }} style={{ flex: 1, padding: 8, background: pc, color: "white", border: "none", borderRadius: 7, cursor: "pointer", fontWeight: 700, fontSize: 12 }}>שמור</button>
+            <button onClick={() => { onEdit(editText, editNoExp ? "" : editExp); setEditing(false); }} style={{ flex: 1, padding: 8, background: pc, color: "white", border: "none", borderRadius: 7, cursor: "pointer", fontWeight: 700, fontSize: 12 }}>שמור</button>
             <button onClick={() => setEditing(false)} style={{ flex: 1, padding: 8, background: "#f1f5f9", color: "#64748b", border: "none", borderRadius: 7, cursor: "pointer", fontSize: 12 }}>ביטול</button>
           </div>
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: "#1e293b", lineHeight: 1.5, marginBottom: notif.expiresAt ? 4 : 10 }}>{notif.text}</div>
-          {notif.expiresAt && <div style={{ fontSize: 11.5, fontWeight: 700, color: expired ? "#b91c1c" : "#64748b", marginBottom: 10 }}>{expired ? "⌛ פג תוקף" : "⏳ בתוקף עד"} {expiryLabel(notif.expiresAt)}</div>}
+          <div style={{ fontSize: 13, color: "#1e293b", lineHeight: 1.5, marginBottom: 4 }}>{notif.text}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: expired ? "#dc2626" : "#64748b", marginBottom: 10 }}>
+            {notif.type === "cancel" && notif.expiresOn && !notif.expiresAt
+              ? `📅 תאריך תפוגה: ${expiryLabel(notif.expiresOn + "T23:59")}`
+              : notif.expiresAt ? `📅 תאריך תפוגה: ${expiryLabel(notif.expiresAt)}${expired ? " · פג תוקף" : ""}` : "📅 תאריך תפוגה: ללא"}
+          </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button onClick={onToggle} style={{ padding: "5px 10px", background: notif.active ? "#fef3c7" : "#f0fdf4", color: notif.active ? "#92400e" : "#16a34a", border: "none", borderRadius: 7, cursor: "pointer", fontSize: 11, fontWeight: 600 }}>
               {notif.active ? "🔇 השהה" : "🔔 הפעל"}
