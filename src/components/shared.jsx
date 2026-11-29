@@ -82,56 +82,39 @@ function PurchaseBanner({ pc, sc, onClick }) {
 }
 
 // ── הודעה חדשה בולטת עד "קראתי" (אפי, 29.11.26) ─────────────────────────────
-// הודעה שהמכשיר עוד לא סימן כנקראה מוצגת ככרטיס זהב פועם (ביטול — אדום) עם
-// כפתור "קראתי ✓". הסימון מקומי למכשיר, בלי דיווח לאף אחד. אחרי "קראתי"
-// ההודעה חוזרת לסרגל הרגיל.
+// אותו סרגל כחול — בלי כרטיס נוסף (אפי: "יותר מדי ריבועים"). כל עוד יש בו
+// הודעה שהמכשיר לא סימן כנקראה: הילת זהב פועמת, ברק שחולף, תגית "חדש" וכפתור
+// "קראתי ✓" קטן שמרגיע אותו. הסימון מקומי למכשיר, בלי דיווח לאף אחד.
 export const NOTIF_LOUD_FOR_ALL = false; // בינתיים רק לחשבון הבדיקה
 const READ_KEY = "vb_notif_read";
 const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]").map(String)); } catch { return new Set(); } };
 const LOUD_CSS = `
-.vb-loud{animation:vb-loud 1.8s ease-in-out infinite}
-@keyframes vb-loud{0%,100%{box-shadow:0 0 0 0 rgba(245,184,30,0)}50%{box-shadow:0 0 0 3px rgba(245,184,30,.5),0 0 18px rgba(245,184,30,.55)}}
-.vb-loud.cx{animation-name:vb-loud-cx}
-@keyframes vb-loud-cx{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}50%{box-shadow:0 0 0 3px rgba(239,68,68,.45),0 0 18px rgba(239,68,68,.5)}}
-@media (prefers-reduced-motion:reduce){.vb-loud{animation:none;box-shadow:0 0 0 2px #f5b81e}.vb-loud.cx{box-shadow:0 0 0 2px #ef4444}}
+.vb-loud{position:relative;overflow:hidden;animation:vb-loud 1.6s ease-in-out infinite}
+.vb-loud::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-150%) skewX(-18deg);animation:vb-sheen 3s ease-in-out infinite;pointer-events:none}
+@keyframes vb-loud{0%,100%{box-shadow:inset -5px 0 0 0 #f5c842,0 0 0 0 rgba(245,184,30,0),0 4px 16px rgba(0,0,0,.15)}50%{box-shadow:inset -5px 0 0 0 #f5c842,0 0 0 3px #f5c842,0 0 22px rgba(245,184,30,.75)}}
+@keyframes vb-sheen{0%,50%{transform:translateX(-150%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
+.vb-new{display:inline-block;background:#f5c842;color:#10163f;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900;margin-left:6px;animation:vb-new 1.2s ease-in-out infinite}
+@keyframes vb-new{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.vb-loud,.vb-loud::after,.vb-new{animation:none}.vb-loud{box-shadow:0 0 0 3px #f5c842}.vb-loud::after{display:none}}
 `;
-function LoudNotif({ n, onRead }) {
-  const [viewer, setViewer] = useState(null);
-  const cx = n.type === "cancel";
-  const { text: bare, url } = splitLink(n.text);
-  return (
-    <div className={"vb-loud" + (cx ? " cx" : "")} role="alert"
-      style={{ marginBottom: 12, borderRadius: 14, padding: "12px 14px", border: cx ? "1.5px solid #ef4444" : "1.5px solid #f5b81e",
-        background: cx ? "linear-gradient(135deg,#fff1f1,#fecaca)" : "linear-gradient(135deg,#fff7d6,#fde68a)" }}>
-      <LinkViewer url={viewer} onClose={() => setViewer(null)} />
-      <div style={{ fontSize: 13, fontWeight: 900, color: cx ? "#9a1c1c" : "#8a3c0c", marginBottom: 4 }}>{cx ? "❌ הודעת ביטול" : n.type === "coach" ? "📢 הודעה מהמאמן/ת" : "📢 הודעה חדשה"}</div>
-      <div style={{ fontSize: 15.5, fontWeight: 800, color: cx ? "#7f1d1d" : "#422006", lineHeight: 1.5, overflowWrap: "break-word" }}>
-        {url ? (bare || "לחצי לצפייה") : n.text}
-        {url && <button onClick={() => openLink(url, setViewer)} style={{ marginRight: 6, background: "transparent", border: "none", padding: 0, color: "#1f3fae", fontWeight: 800, fontSize: 14, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>🔗 לצפייה</button>}
-      </div>
-      <button onClick={onRead}
-        style={{ display: "block", marginTop: 10, marginRight: "auto", background: cx ? "#b91c1c" : "#78350f", color: "#fff7d6", border: "none", borderRadius: 999, padding: "7px 18px", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>קראתי ✓</button>
-    </div>
-  );
-}
 
 // ── NOTIFICATIONS TICKER ──────────────────────────────────────────────────────
-function NotifTicker({ notifs: allNotifs, pc, sc, loud = false }) {
+function NotifTicker({ notifs, pc, sc, loud = false }) {
   const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(true);
   const [viewer, setViewer] = useState(null);
   const [read, setRead] = useState(readIds);
-  const unread = loud ? allNotifs.filter(n => !read.has(String(n.id))) : [];
-  const notifs = loud ? allNotifs.filter(n => read.has(String(n.id))) : allNotifs;
-  const markRead = (id) => {
-    const next = new Set(read); next.add(String(id));
-    try { localStorage.setItem(READ_KEY, JSON.stringify([...next].slice(-200))); } catch { /* private mode */ }
-    setRead(next);
-  };
 
   // קדימות לביטול: אם יש הודעת ביטול פעילה — מציגים רק אותה/ן, בלי שאר ההודעות
   const cancels = notifs.filter(x => x.type === "cancel");
   const list = cancels.length > 0 ? cancels : notifs;
+  const unread = loud ? list.filter(x => !read.has(String(x.id))) : [];
+  const markAllRead = (e) => {
+    e.stopPropagation();
+    const next = new Set(read); list.forEach(x => next.add(String(x.id)));
+    try { localStorage.setItem(READ_KEY, JSON.stringify([...next].slice(-200))); } catch { /* private mode */ }
+    setRead(next);
+  };
 
   useEffect(() => {
     setIdx(0);
@@ -146,13 +129,7 @@ function NotifTicker({ notifs: allNotifs, pc, sc, loud = false }) {
     return () => clearInterval(timer);
   }, [list.length]);
 
-  const loudCards = unread.length > 0 && (
-    <>
-      <style>{LOUD_CSS}</style>
-      {[...unread].reverse().map(u => <LoudNotif key={u.id} n={u} onRead={() => markRead(u.id)} />)}
-    </>
-  );
-  if (list.length === 0) return loudCards || null;
+  if (list.length === 0) return null;
   const n = list[idx] || list[0];
   const isCancel = n.type === "cancel";
   const isCoach = n.type === "coach";
@@ -162,13 +139,14 @@ function NotifTicker({ notifs: allNotifs, pc, sc, loud = false }) {
   const { text: bare, url } = splitLink(n.text);
   const shown = url ? (bare || "לחצי לצפייה") : n.text;
   const displayText = isCoach ? `הודעה מהמאמן/ת: ${shown}` : shown;
+  const hot = unread.length > 0;
+  const isNew = hot && !read.has(String(n.id));
 
   return (
-    <>
-    {loudCards}
-    <div style={{ marginBottom: 12, overflow: "hidden" }}>
+    <div style={{ marginBottom: 12, overflow: hot ? "visible" : "hidden", padding: hot ? 4 : 0, margin: hot ? "-4px -4px 8px" : undefined }}>
+      {hot && <style>{LOUD_CSS}</style>}
       <LinkViewer url={viewer} onClose={() => setViewer(null)} />
-      <div onClick={url ? () => openLink(url, setViewer) : undefined} role={url ? "button" : undefined} style={{
+      <div className={hot ? "vb-loud" : undefined} onClick={url ? () => openLink(url, setViewer) : undefined} role={url ? "button" : undefined} style={{
         cursor: url ? "pointer" : "default",
         background: bgColor,
         borderRadius: 12,
@@ -178,22 +156,22 @@ function NotifTicker({ notifs: allNotifs, pc, sc, loud = false }) {
         boxShadow: `0 4px 16px rgba(0,0,0,0.15), inset -5px 0 0 0 ${borderColor}`,
         transform: visible ? "translateY(0)" : "translateY(20px)",
         opacity: visible ? 1 : 0,
-        transition: "all 0.4s ease",
+        transition: "opacity 0.4s ease, transform 0.4s ease",
         textAlign: "center",
       }}>
         <div style={{ height: list.length > 1 ? 58 : "auto", display: "flex", alignItems: "center", justifyContent: "center", overflowY: "auto", overflowX: "hidden" }}>
-          <div style={{ color: "white", fontWeight: isCancel ? 800 : 700, fontSize: 13, lineHeight: 1.4, overflowWrap: "break-word", wordBreak: "break-word", width: "100%" }}>{displayText}{url && <span style={{ display: "inline-block", marginRight: 6, background: "rgba(255,255,255,0.22)", borderRadius: 999, padding: "1px 9px", fontSize: 12, fontWeight: 800 }}>🔗 לצפייה</span>}</div>
+          <div style={{ color: "white", fontWeight: isCancel ? 800 : 700, fontSize: hot ? 14 : 13, lineHeight: 1.4, overflowWrap: "break-word", wordBreak: "break-word", width: "100%" }}>{isNew && <span className="vb-new">🔔 חדש</span>}{displayText}{url && <span style={{ display: "inline-block", marginRight: 6, background: "rgba(255,255,255,0.22)", borderRadius: 999, padding: "1px 9px", fontSize: 12, fontWeight: 800 }}>🔗 לצפייה</span>}</div>
         </div>
-        {list.length > 1 && (
-          <div style={{ display: "flex", justifyContent: "center", gap: 5, marginTop: 10 }}>
-            {list.map((_, i) => (
+        {(list.length > 1 || hot) && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 10, position: "relative", zIndex: 1 }}>
+            {list.length > 1 && list.map((_, i) => (
               <div key={i} style={{ width: i === idx ? 18 : 6, height: 6, borderRadius: 3, background: i === idx ? (isCancel ? "white" : sc) : "rgba(255,255,255,0.4)", transition: "all 0.3s" }} />
             ))}
+            {hot && <button onClick={markAllRead} style={{ marginRight: list.length > 1 ? 10 : 0, background: "rgba(255,255,255,0.18)", color: "white", border: "1px solid rgba(255,255,255,0.45)", borderRadius: 999, padding: "3px 12px", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>קראתי ✓</button>}
           </div>
         )}
       </div>
     </div>
-    </>
   );
 }
 
