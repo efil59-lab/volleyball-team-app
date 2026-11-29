@@ -5,7 +5,7 @@ import { S } from "../styles/S";
 import { KEYS, DEFAULT_TEAM, SUPER_ADMIN_EMAIL } from "../lib/constants";
 import { splitLink } from "../components/NotifLink";
 // הודעה + פוש חד-פעמי: עד שאפי מאשר, רק אפי רואה את האפשרות (29.11.26)
-const NOTIF_PUSH_FOR_ALL = false;
+const NOTIF_PUSH_FOR_ALL = true; // פתוח למירי מ-29.11.26 (אפי אישר)
 import {
   formatDate, formatShort, getNextEvent, todayStr, monthDay, birthdayLabel, isWeekStart, DEFAULT_INVITE, buildInvite,
   isBirthdayToday, isBirthdayTomorrow, attendanceWords, eventPhase, eventStateLabel, rosterOf,
@@ -1649,13 +1649,13 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
   // רק לחשבון הבדיקה, והפוש נשלח רק אליו. NOTIF_PUSH_FOR_ALL פותח למירי.
   const isOwner = (auth.currentUser?.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
   const ghost = (players || []).find(p => p.ghost);
-  const [testOnly, setTestOnly] = useState(true);
+  const [testOnly, setTestOnly] = useState(false);
   const [withPush, setWithPush] = useState(false);
 
   async function addNotif() {
     if (!text.trim()) return;
     const notif = { id: Date.now(), type, text: text.trim(), active: true, createdAt: new Date().toISOString() };
-    const trial = isOwner && !NOTIF_PUSH_FOR_ALL;
+    const trial = isOwner && testOnly; // הודעת ניסיון של אפי — מוצגת ונשלחת רק לחשבון הבדיקה
     if (trial && testOnly) notif.testOnly = true;
     // ביטול: שומר את תאריך האירוע הקרוב כדי שההודעה תיעלם בסוף יום האירוע
     if (type === "cancel") {
@@ -1726,10 +1726,10 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
         {(NOTIF_PUSH_FOR_ALL || isOwner) && (
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#334155", margin: "2px 0 10px", cursor: "pointer" }}>
             <input type="checkbox" checked={withPush} onChange={e => setWithPush(e.target.checked)} style={{ width: 18, height: 18 }} />
-            📲 לשלוח גם כהתראה לטלפון (פעם אחת){isOwner && !NOTIF_PUSH_FOR_ALL ? " — רק לחשבון הבדיקה" : ""}
+            📲 לשלוח גם כהתראה לטלפון (פעם אחת){isOwner && testOnly ? " — רק לחשבון הבדיקה" : ""}
           </label>
         )}
-        {isOwner && !NOTIF_PUSH_FOR_ALL && (
+        {isOwner && (
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#b45309", margin: "0 0 10px", cursor: "pointer" }}>
             <input type="checkbox" checked={testOnly} onChange={e => setTestOnly(e.target.checked)} style={{ width: 18, height: 18 }} />
             🧪 הודעת ניסיון — מוצגת רק לחשבון הבדיקה
