@@ -2,7 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { storage, auth } from "../firebase";
 import { ref, deleteObject, uploadBytes, getDownloadURL } from "firebase/storage";
 import { S } from "../styles/S";
-import { KEYS, DEFAULT_TEAM } from "../lib/constants";
+import { KEYS, DEFAULT_TEAM, SUPER_ADMIN_EMAIL } from "../lib/constants";
+import { splitLink } from "../components/NotifLink";
+// הודעה + פוש חד-פעמי: עד שאפי מאשר, רק אפי רואה את האפשרות (29.11.26)
+const NOTIF_PUSH_FOR_ALL = false;
 import {
   formatDate, formatShort, getNextEvent, todayStr, monthDay, birthdayLabel, isWeekStart, DEFAULT_INVITE, buildInvite,
   isBirthdayToday, isBirthdayTomorrow, attendanceWords, eventPhase, eventStateLabel, rosterOf,
@@ -1642,10 +1645,18 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
   const [text, setText] = useState("");
   const [showWAConfirm, setShowWAConfirm] = useState(null);
   const [copied, setCopied] = useState(false);
+  // שלב הניסיון (אפי, 29.11.26): רק אפי רואה את שתי התיבות; הודעת ניסיון מוצגת
+  // רק לחשבון הבדיקה, והפוש נשלח רק אליו. NOTIF_PUSH_FOR_ALL פותח למירי.
+  const isOwner = (auth.currentUser?.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
+  const ghost = (players || []).find(p => p.ghost);
+  const [testOnly, setTestOnly] = useState(true);
+  const [withPush, setWithPush] = useState(false);
 
   async function addNotif() {
     if (!text.trim()) return;
     const notif = { id: Date.now(), type, text: text.trim(), active: true, createdAt: new Date().toISOString() };
+    const trial = isOwner && !NOTIF_PUSH_FOR_ALL;
+    if (trial && testOnly) notif.testOnly = true;
     // ביטול: שומר את תאריך האירוע הקרוב כדי שההודעה תיעלם בסוף יום האירוע
     if (type === "cancel") {
       const ev = getNextEvent(events || []);
@@ -1653,6 +1664,14 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
     }
     await upd.notifications([...notifications, notif]);
     setText("");
+    // פוש חד-פעמי ברגע הפרסום — עריכה מאוחרת לא שולחת שוב
+    if (withPush && (NOTIF_PUSH_FOR_ALL || isOwner)) {
+      const title = type === "cancel" ? "❌ הודעת ביטול" : type === "coach" ? "📢 הודעה מהמאמן/ת" : "📢 הודעה חדשה";
+      const body = splitLink(notif.text).text || notif.text;
+      if (trial) { if (ghost) notifyTeamPushRemote(title, body, ghost.id); }
+      else notifyTeamPushRemote(title, body);
+      setWithPush(false);
+    }
     // ביטול → דיאלוג שיתוף לקבוצת הוואטסאפ
     if (type === "cancel") { setCopied(false); setShowWAConfirm(notif.text); }
   }
@@ -1704,6 +1723,18 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
         <Label>תוכן ההודעה</Label>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="כתבי את ההודעה כאן..."
           style={{ ...S.input, resize: "none" }} />
+        {(NOTIF_PUSH_FOR_ALL || isOwner) && (
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#334155", margin: "2px 0 10px", cursor: "pointer" }}>
+            <input type="checkbox" checked={withPush} onChange={e => setWithPush(e.target.checked)} style={{ width: 18, height: 18 }} />
+            📲 לשלוח גם כהתראה לטלפון (פעם אחת){isOwner && !NOTIF_PUSH_FOR_ALL ? " — רק לחשבון הבדיקה" : ""}
+          </label>
+        )}
+        {isOwner && !NOTIF_PUSH_FOR_ALL && (
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#b45309", margin: "0 0 10px", cursor: "pointer" }}>
+            <input type="checkbox" checked={testOnly} onChange={e => setTestOnly(e.target.checked)} style={{ width: 18, height: 18 }} />
+            🧪 הודעת ניסיון — מוצגת רק לחשבון הבדיקה
+          </label>
+        )}
         <button onClick={addNotif} style={{ width: "100%", padding: 12, background: pc, color: "white", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 700 }}>
           📤 פרסם הודעה
         </button>
@@ -1729,7 +1760,7 @@ function NotifCard({ notif, typeLabel, typeColor, onToggle, onEdit, onDelete, pc
   return (
     <div style={{ ...S.card, marginBottom: 10, borderRight: `4px solid ${color}`, opacity: notif.active ? 1 : 0.5 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color }}>{typeLabel[notif.type]}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color }}>{typeLabel[notif.type]}{notif.testOnly ? " · 🧪 ניסיון (רק לחשבון הבדיקה)" : ""}</div>
         <div style={{ fontSize: 11, color: "#94a3b8" }}>{new Date(notif.createdAt).toLocaleDateString("he-IL")}</div>
       </div>
       {editing ? (

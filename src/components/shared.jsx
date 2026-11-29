@@ -81,11 +81,53 @@ function PurchaseBanner({ pc, sc, onClick }) {
   );
 }
 
+// ── הודעה חדשה בולטת עד "קראתי" (אפי, 29.11.26) ─────────────────────────────
+// הודעה שהמכשיר עוד לא סימן כנקראה מוצגת ככרטיס זהב פועם (ביטול — אדום) עם
+// כפתור "קראתי ✓". הסימון מקומי למכשיר, בלי דיווח לאף אחד. אחרי "קראתי"
+// ההודעה חוזרת לסרגל הרגיל.
+export const NOTIF_LOUD_FOR_ALL = false; // בינתיים רק לחשבון הבדיקה
+const READ_KEY = "vb_notif_read";
+const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]").map(String)); } catch { return new Set(); } };
+const LOUD_CSS = `
+.vb-loud{animation:vb-loud 1.8s ease-in-out infinite}
+@keyframes vb-loud{0%,100%{box-shadow:0 0 0 0 rgba(245,184,30,0)}50%{box-shadow:0 0 0 3px rgba(245,184,30,.5),0 0 18px rgba(245,184,30,.55)}}
+.vb-loud.cx{animation-name:vb-loud-cx}
+@keyframes vb-loud-cx{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}50%{box-shadow:0 0 0 3px rgba(239,68,68,.45),0 0 18px rgba(239,68,68,.5)}}
+@media (prefers-reduced-motion:reduce){.vb-loud{animation:none;box-shadow:0 0 0 2px #f5b81e}.vb-loud.cx{box-shadow:0 0 0 2px #ef4444}}
+`;
+function LoudNotif({ n, onRead }) {
+  const [viewer, setViewer] = useState(null);
+  const cx = n.type === "cancel";
+  const { text: bare, url } = splitLink(n.text);
+  return (
+    <div className={"vb-loud" + (cx ? " cx" : "")} role="alert"
+      style={{ marginBottom: 12, borderRadius: 14, padding: "12px 14px", border: cx ? "1.5px solid #ef4444" : "1.5px solid #f5b81e",
+        background: cx ? "linear-gradient(135deg,#fff1f1,#fecaca)" : "linear-gradient(135deg,#fff7d6,#fde68a)" }}>
+      <LinkViewer url={viewer} onClose={() => setViewer(null)} />
+      <div style={{ fontSize: 13, fontWeight: 900, color: cx ? "#9a1c1c" : "#8a3c0c", marginBottom: 4 }}>{cx ? "❌ הודעת ביטול" : n.type === "coach" ? "📢 הודעה מהמאמן/ת" : "📢 הודעה חדשה"}</div>
+      <div style={{ fontSize: 15.5, fontWeight: 800, color: cx ? "#7f1d1d" : "#422006", lineHeight: 1.5, overflowWrap: "break-word" }}>
+        {url ? (bare || "לחצי לצפייה") : n.text}
+        {url && <button onClick={() => openLink(url, setViewer)} style={{ marginRight: 6, background: "transparent", border: "none", padding: 0, color: "#1f3fae", fontWeight: 800, fontSize: 14, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>🔗 לצפייה</button>}
+      </div>
+      <button onClick={onRead}
+        style={{ display: "block", marginTop: 10, marginRight: "auto", background: cx ? "#b91c1c" : "#78350f", color: "#fff7d6", border: "none", borderRadius: 999, padding: "7px 18px", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>קראתי ✓</button>
+    </div>
+  );
+}
+
 // ── NOTIFICATIONS TICKER ──────────────────────────────────────────────────────
-function NotifTicker({ notifs, pc, sc }) {
+function NotifTicker({ notifs: allNotifs, pc, sc, loud = false }) {
   const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(true);
   const [viewer, setViewer] = useState(null);
+  const [read, setRead] = useState(readIds);
+  const unread = loud ? allNotifs.filter(n => !read.has(String(n.id))) : [];
+  const notifs = loud ? allNotifs.filter(n => read.has(String(n.id))) : allNotifs;
+  const markRead = (id) => {
+    const next = new Set(read); next.add(String(id));
+    try { localStorage.setItem(READ_KEY, JSON.stringify([...next].slice(-200))); } catch { /* private mode */ }
+    setRead(next);
+  };
 
   // קדימות לביטול: אם יש הודעת ביטול פעילה — מציגים רק אותה/ן, בלי שאר ההודעות
   const cancels = notifs.filter(x => x.type === "cancel");
@@ -104,7 +146,13 @@ function NotifTicker({ notifs, pc, sc }) {
     return () => clearInterval(timer);
   }, [list.length]);
 
-  if (list.length === 0) return null;
+  const loudCards = unread.length > 0 && (
+    <>
+      <style>{LOUD_CSS}</style>
+      {[...unread].reverse().map(u => <LoudNotif key={u.id} n={u} onRead={() => markRead(u.id)} />)}
+    </>
+  );
+  if (list.length === 0) return loudCards || null;
   const n = list[idx] || list[0];
   const isCancel = n.type === "cancel";
   const isCoach = n.type === "coach";
@@ -116,6 +164,8 @@ function NotifTicker({ notifs, pc, sc }) {
   const displayText = isCoach ? `הודעה מהמאמן/ת: ${shown}` : shown;
 
   return (
+    <>
+    {loudCards}
     <div style={{ marginBottom: 12, overflow: "hidden" }}>
       <LinkViewer url={viewer} onClose={() => setViewer(null)} />
       <div onClick={url ? () => openLink(url, setViewer) : undefined} role={url ? "button" : undefined} style={{
@@ -143,6 +193,7 @@ function NotifTicker({ notifs, pc, sc }) {
         )}
       </div>
     </div>
+    </>
   );
 }
 

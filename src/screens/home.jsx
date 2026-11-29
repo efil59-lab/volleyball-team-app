@@ -7,7 +7,7 @@ import useNow from "../lib/useNow";
 import { CURRENT_TEAM, bindPlayerMembership, notifyPlayerJoinedRemote, notifyPlayerActivityRemote } from "../lib/db";
 import { playerEmail, emailAuth } from "../lib/auth";
 import { uploadProfilePhoto } from "../lib/images";
-import { NotifTicker, PurchaseBanner, Label } from "../components/shared";
+import { NotifTicker, PurchaseBanner, Label, NOTIF_LOUD_FOR_ALL } from "../components/shared";
 import { useIsDesktop } from "../site/Site";
 import HomeSite from "../site/HomeSite";
 import HolidayBanner from "../components/HolidayBanner";
@@ -31,7 +31,9 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   const [noteInput, setNoteInput] = useState("");
   // שעון מתקתק — בלעדיו התווית לא תתחלף למי שהאפליקציה פתוחה בשעת האימון
   const now = useNow();
-  const activeNotifs = notifications.filter(n => n.active && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
+  // testOnly — הודעת ניסיון של אפי, רק לחשבון הבדיקה (29.11.26)
+  const activeNotifs = notifications.filter(n => n.active && !n.testOnly && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
+  const testNotifs = notifications.filter(n => n.active && n.testOnly);
   const nextEvent = getNextEvent(events || []);
   const evPhase = eventPhase(nextEvent, now);
   const evState = eventStateLabel(nextEvent, evPhase);
@@ -199,8 +201,9 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
 
         {(() => {
           // הפס הצהוב מחליף את הודעת לוח הליגה
-          const shown = nextGameOf(events, nextEvent) ? withoutLeagueLink(activeNotifs) : activeNotifs;
-          return shown.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={shown} pc={pc} sc={sc} /></div>;
+          const base = me.ghost ? [...activeNotifs, ...testNotifs] : activeNotifs;
+          const shown = nextGameOf(events, nextEvent) ? withoutLeagueLink(base) : base;
+          return shown.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={shown} pc={pc} sc={sc} loud={NOTIF_LOUD_FOR_ALL || !!me.ghost} /></div>;
         })()}
 
         <div style={{ padding: "12px 16px 0" }}>
@@ -310,7 +313,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
         <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>בחרי את שמך כדי להיכנס</span>
       </div>
 
-      {activeNotifs.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={activeNotifs} pc={pc} sc={sc} /></div>}
+      {activeNotifs.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={activeNotifs} pc={pc} sc={sc} loud={NOTIF_LOUD_FOR_ALL} /></div>}
 
       {nextEvent && (
         <div style={{ padding: "10px 16px 0" }}>

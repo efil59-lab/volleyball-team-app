@@ -10,7 +10,7 @@ import {
 } from "../lib/utils";
 import { CURRENT_TEAM, notifyPlayerActivityRemote, savePlayerDevice } from "../lib/db";
 import { compressImage, uploadProfilePhoto } from "../lib/images";
-import { AttModal, CalEventRow, Collapsible, Empty, Label, LegendEventsModal, OutcomeBadge, BottomNav, SideRail, NotifTicker } from "../components/shared";
+import { AttModal, CalEventRow, Collapsible, Empty, Label, LegendEventsModal, OutcomeBadge, BottomNav, SideRail, NotifTicker, NOTIF_LOUD_FOR_ALL } from "../components/shared";
 import { useIsDesktop, SiteChrome } from "../site/Site";
 import PlayerHome from "../site/PlayerHome";
 import CalendarDesk from "../site/CalendarDesk";
@@ -125,7 +125,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
   const evWords = attendanceWords(evPhase);
   const myKey = nextEvent ? `${nextEvent.id}_${player.id}` : null;
   const myRecord = myKey ? attendance[myKey] : null;
-  const activeNotifs = notifications.filter(n => n.active && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
+  const activeNotifs = notifications.filter(n => n.active && (!n.testOnly || player.ghost) && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
 
   // ── Build entry popups (birthday greeting + unseen applause) — runs once on mount ──
   useEffect(() => {
@@ -544,7 +544,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
               {(() => {
                 // הפס הצהוב מחליף את הודעת לוח הליגה
                 const shown = nextGameOf(events, nextEvent) ? withoutLeagueLink(activeNotifs) : activeNotifs;
-                return shown.length > 0 && <NotifTicker notifs={shown} pc={pc} sc={sc} />;
+                return shown.length > 0 && <NotifTicker notifs={shown} pc={pc} sc={sc} loud={NOTIF_LOUD_FOR_ALL || !!player.ghost} />;
               })()}
               {/* ברכת חג — מיד אחרי כרטיס האירוע, לפני המספרים: כרטיס האימון
                   הוא הסיבה שפתחו את האפליקציה ואסור לדחוף אותו למטה, אבל מתחת
