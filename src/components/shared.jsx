@@ -86,7 +86,7 @@ function PurchaseBanner({ pc, sc, onClick }) {
 // הודעה שהמכשיר לא סימן כנקראה: הילת זהב פועמת, ברק שחולף, תגית "חדש" וכפתור
 // "קראתי ✓" קטן שמרגיע אותו. הסימון מקומי למכשיר, בלי דיווח לאף אחד.
 export const NOTIF_LOUD_FOR_ALL = false; // בינתיים רק לחשבון הבדיקה
-const READ_KEY = "vb_notif_read";
+const READ_KEY = "vb_notif_read2"; // 2 — איפוס אחרי ניסוי הכרטיס הזהוב (סומן שם כנקרא)
 const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]").map(String)); } catch { return new Set(); } };
 const LOUD_CSS = `
 .vb-loud{position:relative;overflow:hidden;animation:vb-loud 1.6s ease-in-out infinite}
