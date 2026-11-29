@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { updatePassword } from "firebase/auth";
 import { auth } from "../firebase";
 import { S } from "../styles/S";
-import { getNextEvent, formatDate, formatShort, todayStr, monthDay, isBirthdayToday, eventPhase, eventStateLabel, showGhosts, rosterOf, rememberOnly, greeting } from "../lib/utils";
+import { getNextEvent, formatDate, formatShort, todayStr, monthDay, isBirthdayToday, eventPhase, eventStateLabel, showGhosts, rosterOf, rememberOnly, greeting, notifExpired } from "../lib/utils";
 import useNow from "../lib/useNow";
 import { CURRENT_TEAM, bindPlayerMembership, notifyPlayerJoinedRemote, notifyPlayerActivityRemote } from "../lib/db";
 import { playerEmail, emailAuth } from "../lib/auth";
@@ -32,8 +32,8 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // שעון מתקתק — בלעדיו התווית לא תתחלף למי שהאפליקציה פתוחה בשעת האימון
   const now = useNow();
   // testOnly — הודעת ניסיון של אפי, רק לחשבון הבדיקה (29.11.26)
-  const activeNotifs = notifications.filter(n => n.active && !n.testOnly && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
-  const testNotifs = notifications.filter(n => n.active && n.testOnly);
+  const activeNotifs = notifications.filter(n => n.active && !n.testOnly && !notifExpired(n));
+  const testNotifs = notifications.filter(n => n.active && n.testOnly && !notifExpired(n));
   const nextEvent = getNextEvent(events || []);
   const evPhase = eventPhase(nextEvent, now);
   const evState = eventStateLabel(nextEvent, evPhase);

@@ -244,4 +244,18 @@ function greeting(d = new Date()) {
   if (h >= 18 && h < 22) return "ערב טוב";
   return "לילה טוב";
 }
-export { greeting, eventPhase, eventStateLabel, attendanceWords, EVENT_MINUTES, rosterOf, showGhosts, rememberOnly, isSamsungInternet, deviceLabel, DEFAULT_INVITE, buildInvite, formatDate, formatShort, getNextEvent, daysUntil, countdownLabel, isIOS, todayStr, monthDay, birthdayLabel, isWeekStart, isBirthdayToday, isBirthdayTomorrow, ageFromBirthday, currentYM, applauseThisMonth, alreadyApplaudedToday };
+// ── תוקף הודעה (אפי, 29.11.26) ───────────────────────────────────────────────
+// expiresAt = "YYYY-MM-DDTHH:MM" בשעון המכשיר; אחרי הרגע הזה ההודעה לא מוצגת
+// לבנות. expiresOn הישן (ביטול — עד סוף יום האירוע) ממשיך לעבוד כמו קודם.
+function notifExpired(n, now = new Date()) {
+  if (n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()) return true;
+  if (n.expiresAt) { const t = new Date(n.expiresAt); if (!isNaN(t) && t <= now) return true; }
+  return false;
+}
+function expiryLabel(at) {
+  const t = new Date(at);
+  if (isNaN(t)) return "";
+  return `${t.getDate()}.${t.getMonth() + 1} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+}
+
+export { notifExpired, expiryLabel, greeting, eventPhase, eventStateLabel, attendanceWords, EVENT_MINUTES, rosterOf, showGhosts, rememberOnly, isSamsungInternet, deviceLabel, DEFAULT_INVITE, buildInvite, formatDate, formatShort, getNextEvent, daysUntil, countdownLabel, isIOS, todayStr, monthDay, birthdayLabel, isWeekStart, isBirthdayToday, isBirthdayTomorrow, ageFromBirthday, currentYM, applauseThisMonth, alreadyApplaudedToday };

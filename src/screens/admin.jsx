@@ -8,7 +8,7 @@ import { splitLink } from "../components/NotifLink";
 const NOTIF_PUSH_FOR_ALL = true; // פתוח למירי מ-29.11.26 (אפי אישר)
 import {
   formatDate, formatShort, getNextEvent, todayStr, monthDay, birthdayLabel, isWeekStart, DEFAULT_INVITE, buildInvite,
-  isBirthdayToday, isBirthdayTomorrow, attendanceWords, eventPhase, eventStateLabel, rosterOf,
+  isBirthdayToday, isBirthdayTomorrow, attendanceWords, eventPhase, eventStateLabel, rosterOf, notifExpired, expiryLabel,
 } from "../lib/utils";
 import { CURRENT_TEAM, load, save, adminResetPlayer, adminDeletePlayerRemote, adminResetPlayerToSetupRemote, notifyTeamPushRemote, adminPushStatusRemote, setPlayerManagerRemote } from "../lib/db";
 import ReminderCard from "../components/ReminderCard";
@@ -1651,12 +1651,17 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
   const ghost = (players || []).find(p => p.ghost);
   const [testOnly, setTestOnly] = useState(false);
   const [withPush, setWithPush] = useState(false);
+  // תוקף (אפי, 29.11.26): ברירת מחדל = תחילת האירוע הקרוב; אפשר לשנות או לבטל
+  const defaultExp = () => { const ev = getNextEvent(events || []); return ev ? `${ev.date}T${ev.time || "23:59"}` : ""; };
+  const [expAt, setExpAt] = useState(defaultExp);
+  const [noExp, setNoExp] = useState(false);
 
   async function addNotif() {
     if (!text.trim()) return;
     const notif = { id: Date.now(), type, text: text.trim(), active: true, createdAt: new Date().toISOString() };
     const trial = isOwner && testOnly; // הודעת ניסיון של אפי — מוצגת ונשלחת רק לחשבון הבדיקה
     if (trial && testOnly) notif.testOnly = true;
+    if (!noExp && expAt) notif.expiresAt = expAt;
     // ביטול: שומר את תאריך האירוע הקרוב כדי שההודעה תיעלם בסוף יום האירוע
     if (type === "cancel") {
       const ev = getNextEvent(events || []);
@@ -1664,6 +1669,7 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
     }
     await upd.notifications([...notifications, notif]);
     setText("");
+    setExpAt(defaultExp()); setNoExp(false);
     // פוש חד-פעמי ברגע הפרסום — עריכה מאוחרת לא שולחת שוב
     if (withPush && (NOTIF_PUSH_FOR_ALL || isOwner)) {
       const title = type === "cancel" ? "❌ הודעת ביטול" : type === "coach" ? "📢 הודעה מהמאמן/ת" : "📢 הודעה חדשה";
@@ -1688,8 +1694,13 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
     await upd.notifications(notifications.map(n => n.id === id ? { ...n, active: !n.active } : n));
   }
 
-  async function editNotif(id, newText) {
-    await upd.notifications(notifications.map(n => n.id === id ? { ...n, text: newText } : n));
+  async function editNotif(id, newText, expiresAt) {
+    await upd.notifications(notifications.map(n => {
+      if (n.id !== id) return n;
+      const next = { ...n, text: newText };
+      if (expiresAt) next.expiresAt = expiresAt; else delete next.expiresAt;
+      return next;
+    }));
   }
 
   const typeLabel = { coach: "📢 הודעת מאמן", cancel: "❌ ביטול", general: "💬 עדכון כללי" };
@@ -1723,6 +1734,15 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
         <Label>תוכן ההודעה</Label>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="כתבי את ההודעה כאן..."
           style={{ ...S.input, resize: "none" }} />
+        <Label>בתוקף עד</Label>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+          <input type="datetime-local" value={expAt} disabled={noExp} onChange={e => setExpAt(e.target.value)}
+            style={{ ...S.input, marginBottom: 0, flex: "1 1 190px", opacity: noExp ? 0.45 : 1 }} />
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 700, color: "#334155", cursor: "pointer" }}>
+            <input type="checkbox" checked={noExp} onChange={e => setNoExp(e.target.checked)} style={{ width: 18, height: 18 }} />
+            בלי תפוגה
+          </label>
+        </div>
         {(NOTIF_PUSH_FOR_ALL || isOwner) && (
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#334155", margin: "2px 0 10px", cursor: "pointer" }}>
             <input type="checkbox" checked={withPush} onChange={e => setWithPush(e.target.checked)} style={{ width: 18, height: 18 }} />
@@ -1755,10 +1775,12 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
 function NotifCard({ notif, typeLabel, typeColor, onToggle, onEdit, onDelete, pc }) {
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(notif.text);
+  const [editExp, setEditExp] = useState(notif.expiresAt || "");
   const color = typeColor[notif.type] || pc;
+  const expired = notifExpired(notif);
 
   return (
-    <div style={{ ...S.card, marginBottom: 10, borderRight: `4px solid ${color}`, opacity: notif.active ? 1 : 0.5 }}>
+    <div style={{ ...S.card, marginBottom: 10, borderRight: `4px solid ${color}`, opacity: notif.active && !expired ? 1 : 0.5 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color }}>{typeLabel[notif.type]}{notif.testOnly ? " · 🧪 ניסיון (רק לחשבון הבדיקה)" : ""}</div>
         <div style={{ fontSize: 11, color: "#94a3b8" }}>{new Date(notif.createdAt).toLocaleDateString("he-IL")}</div>
@@ -1766,14 +1788,20 @@ function NotifCard({ notif, typeLabel, typeColor, onToggle, onEdit, onDelete, pc
       {editing ? (
         <div>
           <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={2} style={{ ...S.input, resize: "none", marginBottom: 8 }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>בתוקף עד</span>
+            <input type="datetime-local" value={editExp} onChange={e => setEditExp(e.target.value)} style={{ ...S.input, marginBottom: 0, flex: "1 1 170px", padding: "6px 8px" }} />
+            {editExp && <button onClick={() => setEditExp("")} style={{ background: "transparent", border: "none", color: "#64748b", fontSize: 12, textDecoration: "underline", cursor: "pointer" }}>בלי תפוגה</button>}
+          </div>
           <div style={{ display: "flex", gap: 6, marginBottom: 0 }}>
-            <button onClick={() => { onEdit(editText); setEditing(false); }} style={{ flex: 1, padding: 8, background: pc, color: "white", border: "none", borderRadius: 7, cursor: "pointer", fontWeight: 700, fontSize: 12 }}>שמור</button>
+            <button onClick={() => { onEdit(editText, editExp); setEditing(false); }} style={{ flex: 1, padding: 8, background: pc, color: "white", border: "none", borderRadius: 7, cursor: "pointer", fontWeight: 700, fontSize: 12 }}>שמור</button>
             <button onClick={() => setEditing(false)} style={{ flex: 1, padding: 8, background: "#f1f5f9", color: "#64748b", border: "none", borderRadius: 7, cursor: "pointer", fontSize: 12 }}>ביטול</button>
           </div>
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: "#1e293b", lineHeight: 1.5, marginBottom: 10 }}>{notif.text}</div>
+          <div style={{ fontSize: 13, color: "#1e293b", lineHeight: 1.5, marginBottom: notif.expiresAt ? 4 : 10 }}>{notif.text}</div>
+          {notif.expiresAt && <div style={{ fontSize: 11.5, fontWeight: 700, color: expired ? "#b91c1c" : "#64748b", marginBottom: 10 }}>{expired ? "⌛ פג תוקף" : "⏳ בתוקף עד"} {expiryLabel(notif.expiresAt)}</div>}
           <div style={{ display: "flex", gap: 6 }}>
             <button onClick={onToggle} style={{ padding: "5px 10px", background: notif.active ? "#fef3c7" : "#f0fdf4", color: notif.active ? "#92400e" : "#16a34a", border: "none", borderRadius: 7, cursor: "pointer", fontSize: 11, fontWeight: 600 }}>
               {notif.active ? "🔇 השהה" : "🔔 הפעל"}

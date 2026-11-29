@@ -6,7 +6,7 @@ import { S } from "../styles/S";
 import {
   formatDate, formatShort, getNextEvent, todayStr, monthDay, eventPhase, eventStateLabel, attendanceWords, rosterOf, rememberOnly,
   isBirthdayToday, applauseThisMonth, alreadyApplaudedToday, deviceLabel,
-  greeting,
+  greeting, notifExpired,
 } from "../lib/utils";
 import { CURRENT_TEAM, notifyPlayerActivityRemote, savePlayerDevice } from "../lib/db";
 import { compressImage, uploadProfilePhoto } from "../lib/images";
@@ -125,7 +125,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
   const evWords = attendanceWords(evPhase);
   const myKey = nextEvent ? `${nextEvent.id}_${player.id}` : null;
   const myRecord = myKey ? attendance[myKey] : null;
-  const activeNotifs = notifications.filter(n => n.active && (!n.testOnly || player.ghost) && !(n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()));
+  const activeNotifs = notifications.filter(n => n.active && (!n.testOnly || player.ghost) && !notifExpired(n));
 
   // ── Build entry popups (birthday greeting + unseen applause) — runs once on mount ──
   useEffect(() => {
