@@ -20,7 +20,7 @@ const APPS = [
   { id: "mk", name: "המטבח שלי", pitch: "ראית מתכון? שמרת. המטבח מסדר, ואת מוצאת.",
     icon: "/promo/kitchen.png", url: tag("https://hamitbach.vercel.app/") },
   { id: "cf", name: "CartFlow", pitch: "רשימת קניות אחת לכל המשפחה — מתעדכנת אצל כולם בזמן אמת.",
-    icon: "/promo/cartflow.png", url: tag("https://cartflow-one.vercel.app/") },
+    icon: "/promo/cartflow.png", url: tag("https://mycartflow.app/guest/") },
 ];
 const TURN_KEY = "vb_promo_turn";
 
