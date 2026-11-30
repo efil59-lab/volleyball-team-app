@@ -5,10 +5,11 @@ import "../styles/kitchen-banner.css";
 // אפי, 12.11.26: אחרי "המטבח שלי" גם CartFlow (רשימת הקניות), ובכל כניסה
 // לאפליקציה מוצג אחד מהם — פעם זה, פעם זה. "כניסה" = טעינה של האפליקציה; בתוך
 // אותה כניסה הבאנר לא מתחלף, וזהה בדף הבית ובמסך האישי.
-// הקישורים מתויגים (PWA מותקנת לא שולחת referrer), ו-utm_medium=app-banner
-// גורם לאפליקציה בצד השני לפתוח קודם את סרטון הפרומו שלה.
+// הקישורים מתויגים (PWA מותקנת לא שולחת referrer). utm_medium=app-banner
+// היה מפעיל בצד השני את סרטון הפרומו. מ-30.11.26 (אפי): app-link — ישר
+// לאפליקציה, בלי פרומו; utm_source עדיין מזהה שהגיעו מכדורשת.
 const SRC = "volleyball";
-const tag = (url) => `${url}?utm_source=${SRC}&utm_medium=app-banner&utm_campaign=cross-promo&ref=${SRC}`;
+const tag = (url) => `${url}?utm_source=${SRC}&utm_medium=app-link&utm_campaign=cross-promo&ref=${SRC}`;
 
 function CartflowBanner() {
   return (

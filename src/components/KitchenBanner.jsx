@@ -9,7 +9,7 @@ import "../styles/kitchen-banner.css";
 // כ"ישירה" ואי אפשר לדעת שהגיעה מכאן.
 const SRC = "volleyball";
 const URL = "https://hamitbach.vercel.app/"
-  + `?utm_source=${SRC}&utm_medium=app-banner&utm_campaign=cross-promo&ref=${SRC}`;
+  + `?utm_source=${SRC}&utm_medium=app-link&utm_campaign=cross-promo&ref=${SRC}`;
 
 // בשלב זה הבאנר קבוע (אפי, 10.10.26): בלי ✕, ולחיצה לא מסתירה אותו. מנגנון
 // המנוחה נשאר בקוד — כדי להחזיר אותו מספיק להפוך את PERMANENT ל-false.
