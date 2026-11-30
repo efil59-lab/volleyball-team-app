@@ -142,8 +142,10 @@ function NotifTicker({ notifs, pc, sc, loud = false }) {
   const hot = unread.length > 0;
   const isNew = hot && !read.has(String(n.id));
 
+  // margin מלא בשני המצבים: הסרת קיצור margin אחרי "קראתי" מחקה גם את
+  // marginBottom, והסרגל נדבק למה שמתחתיו (אפי, 30.11.26)
   return (
-    <div style={{ marginBottom: 12, overflow: hot ? "visible" : "hidden", padding: hot ? 4 : 0, margin: hot ? "-4px -4px 8px" : undefined }}>
+    <div style={{ overflow: hot ? "visible" : "hidden", padding: hot ? 4 : 0, margin: hot ? "-4px -4px 8px" : "0 0 12px" }}>
       {hot && <style>{LOUD_CSS}</style>}
       <LinkViewer url={viewer} onClose={() => setViewer(null)} />
       <div className={hot ? "vb-loud" : undefined} onClick={url ? () => openLink(url, setViewer) : undefined} role={url ? "button" : undefined} style={{
