@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import "../styles/promo-banner.css";
+import CartFlowIcon from "./CartFlowIcon";
 
 // ── באנר לאפליקציות של אפי — בתחלופה ─────────────────────────────────────────
 // אפי, 12.11.26: "המטבח שלי" ו-CartFlow, אחד בכל כניסה ("כניסה" = טעינה של
@@ -50,7 +51,7 @@ export default function AppPromo({ only }) {
     <div className={`apb apb-${app.id}`}>
       <a className="apb-link" href={app.url} target="_blank" rel="noopener">
         <span className="apb-stk" aria-hidden="true">
-          <img src={app.icon} alt="" width="58" height="58" />
+          {app.id === "cf" ? <CartFlowIcon /> : <img src={app.icon} alt="" width="58" height="58" />}
           {/* אדים: קווים גליים כמו בקומיקס (עיגולים נראו כמו "Zzz" — אפי, 30.11.26) */}
           {app.id === "mk" && (
             <svg className="apb-steam" viewBox="0 0 34 24" aria-hidden="true">

@@ -48,7 +48,48 @@ html[data-theme="dark"] .apb-mk { --apb-paper: #2A2420; --apb-ink: #F6EBDD; }
   box-sizing: border-box;
   background: #fff;
 }
-.apb-cf .apb-stk img { animation: apb-hop 5s ease-in-out 1.4s infinite; transform-origin: 50% 90%; }
+/* CartFlow — האייקון כציור חי (CartFlowIcon.jsx). כל 5 שניות רצף של ~1.5 שנ':
+   העגלה מזנקת וחוזרת עם קווי המהירות, המצרכים מקפצים אחד אחרי השני, קריצה. */
+.apb-stk .cfi {
+  display: block;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  border: 2.5px solid var(--apb-ink);
+  box-shadow: 3px 3px 0 var(--apb-shadow);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.cfi * { transform-box: fill-box; }
+.cfi-cart { animation: cfi-zip 5s ease-in-out 1.4s infinite; transform-box: view-box; }
+.cfi-speed, .cfi-trail { animation: cfi-flash 5s ease-in-out 1.4s infinite; }
+.cfi-g { transform-origin: 50% 100%; animation: cfi-hop 5s ease-out 1.4s infinite; }
+.cfi-g2 { animation-delay: 1.5s; }
+.cfi-g3 { animation-delay: 1.6s; }
+.cfi-g4 { animation-delay: 1.7s; }
+.cfi-eye { transform-origin: 50% 50%; animation: cfi-wink 5s ease-in-out 1.4s infinite; }
+@keyframes cfi-zip {
+  0%, 70%, 100% { transform: translateX(0); }
+  74% { transform: translateX(-30px); }
+  80% { transform: translateX(8px); }
+  85% { transform: translateX(0); }
+}
+@keyframes cfi-flash {
+  0%, 70%, 86%, 100% { opacity: 1; }
+  73%, 79% { opacity: .15; }
+  76%, 82% { opacity: 1; }
+}
+@keyframes cfi-hop {
+  0%, 74%, 100% { transform: translateY(0) rotate(0); }
+  78% { transform: translateY(-46px) rotate(-6deg); }
+  83% { transform: translateY(0) rotate(3deg); }
+  86% { transform: translateY(-10px) rotate(0); }
+  89% { transform: translateY(0); }
+}
+@keyframes cfi-wink {
+  0%, 91%, 97%, 100% { transform: scaleY(1); }
+  93%, 95% { transform: scaleY(.12); }
+}
 
 .apb-tx { flex: 1; min-width: 0; display: block; }
 .apb-nm {
@@ -116,12 +157,6 @@ html[data-theme="dark"] .apb-mk { --apb-paper: #2A2420; --apb-ink: #F6EBDD; }
   0% { transform: scale(1.6); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
-@keyframes apb-hop {
-  0%, 82%, 100% { transform: translateY(0) rotate(0); }
-  86% { transform: translateY(-7px) rotate(-6deg); }
-  90% { transform: translateY(0) rotate(3deg); }
-  94% { transform: translateY(-3px) rotate(-2deg); }
-}
 @keyframes apb-steam {
   0%, 72% { opacity: 0; stroke-dashoffset: 30; transform: translateY(4px); }
   78% { opacity: 1; }
@@ -137,6 +172,6 @@ html[data-theme="dark"] .apb-mk { --apb-paper: #2A2420; --apb-ink: #F6EBDD; }
   91% { transform: translateY(0) rotate(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .apb-stk, .apb-nm, .apb-cf .apb-stk img, .apb-mk .apb-stk img, .apb-steam path { animation: none; }
+  .apb-stk, .apb-nm, .apb-mk .apb-stk img, .apb-steam path, .cfi-cart, .cfi-speed, .cfi-trail, .cfi-g, .cfi-eye { animation: none; }
   .apb-steam { display: none; }
 }
