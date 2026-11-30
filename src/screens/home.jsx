@@ -313,21 +313,37 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
         <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>בחרי את שמך כדי להיכנס</span>
       </div>
 
-      {activeNotifs.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={activeNotifs} pc={pc} sc={sc} loud={NOTIF_LOUD_FOR_ALL} /></div>}
+      {/* מסך הבחירה באותה שפה כמו דף הבית (אפי, 30.11.26): הודעות, הפס הצהוב
+          של המשחק הבא בתור (בלי אישור — עוד לא ידוע מי השחקנית), וכרטיס האירוע
+          הגדול שבמקום כפתורי ההגעה מוביל לרשימת השמות. */}
+      {(() => {
+        const shown = nextGameOf(events, nextEvent) ? withoutLeagueLink(activeNotifs) : activeNotifs;
+        return shown.length > 0 && <div style={{ padding: "10px 16px 0" }}><NotifTicker notifs={shown} pc={pc} sc={sc} loud={NOTIF_LOUD_FOR_ALL} /></div>;
+      })()}
+      {nextGameOf(events, nextEvent) && (
+        <div style={{ padding: "10px 16px 0" }}>
+          <NextGameStrip events={events} archive={archive} current={nextEvent} halls={HALLS_FOR_ALL} />
+        </div>
+      )}
 
       {nextEvent && (
-        <div style={{ padding: "10px 16px 0" }}>
-          <button onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, background: pc, border: "none", borderRadius: 16, padding: "12px 16px", cursor: "pointer", textAlign: "right", boxShadow: `0 4px 14px ${pc}33` }}>
-            <div style={{ fontSize: 26 }}>{nextEvent.type === "training" ? "🏋️" : "🏆"}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: "white", fontSize: 15, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {nextEvent.type === "training" ? "אימון" : (nextEvent.opponent ? `משחק מול ${nextEvent.opponent}` : "משחק")} · {formatShort(nextEvent.date)} · {nextEvent.time}
-              </div>
-              <div style={{ color: sc, fontSize: 12, fontWeight: 700, marginTop: 2 }}>בחרי את שמך לאישור הגעה ←</div>
+        <div style={{ padding: "0 16px" }}>
+          <div style={{ background: pc, borderRadius: 18, padding: 16, marginTop: nextGameOf(events, nextEvent) ? 0 : 10, boxShadow: `0 6px 20px ${pc}40` }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+              <span style={{ background: "rgba(255,255,255,0.16)", color: "white", borderRadius: 20, padding: "4px 11px", fontSize: 13, fontWeight: 700 }}>{nextEvent.type === "training" ? "🏋️ אימון" : nextEvent.opponent ? `🏆 משחק מול ${String(nextEvent.opponent).replace(/\s*\([^)]*\)/g, "").trim() || nextEvent.opponent}` : "🏆 משחק"}</span>
+              <span style={{ flexShrink: 0, background: evPhase === "live" ? "#22c55e" : evPhase === "done" ? "rgba(255,255,255,0.18)" : sc, color: evPhase === "before" ? pc : "white", borderRadius: 20, padding: "5px 12px", fontSize: 13, fontWeight: 800 }}>{evState.pillShort}</span>
             </div>
-            <div style={{ background: evPhase === "live" ? "#22c55e" : evPhase === "done" ? "rgba(255,255,255,0.18)" : sc, color: evPhase === "before" ? pc : "white", borderRadius: 20, padding: "5px 12px", fontSize: 13, fontWeight: 800, whiteSpace: "nowrap" }}>{evState.pillShort}</div>
-          </button>
+            <div style={{ color: "white", fontSize: 18, fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>{formatDate(nextEvent.date)} · {nextEvent.time}</div>
+            {nextEvent.location && <div style={{ color: "rgba(255,255,255,0.9)", fontSize: 14, marginBottom: 12 }}>📍 {nextEvent.location}</div>}
+            {evPhase !== "before" ? (
+              <div style={{ background: "rgba(255,255,255,0.1)", borderRadius: 12, padding: 12, textAlign: "center", color: "rgba(255,255,255,0.9)", fontSize: 14, fontWeight: 700 }}>{evState.line}</div>
+            ) : (
+              <button onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                style={{ width: "100%", padding: "13px 8px", borderRadius: 12, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 800, background: sc, color: pc, fontFamily: "inherit" }}>
+                👇 בחרי את שמך כדי לאשר הגעה
+              </button>
+            )}
+          </div>
         </div>
       )}
 
