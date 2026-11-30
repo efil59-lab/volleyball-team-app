@@ -51,7 +51,14 @@ export default function AppPromo({ only }) {
       <a className="apb-link" href={app.url} target="_blank" rel="noopener">
         <span className="apb-stk" aria-hidden="true">
           <img src={app.icon} alt="" width="58" height="58" />
-          {app.id === "mk" && <span className="apb-steam"><i /><i /><i /></span>}
+          {/* אדים: קווים גליים כמו בקומיקס (עיגולים נראו כמו "Zzz" — אפי, 30.11.26) */}
+          {app.id === "mk" && (
+            <svg className="apb-steam" viewBox="0 0 34 24" aria-hidden="true">
+              <path d="M8 23 C3 18 12 15 7 10 C3 6 10 4 7 1" />
+              <path d="M17 23 C12 18 21 15 16 10 C12 6 19 4 16 1" />
+              <path d="M26 23 C21 18 30 15 25 10 C21 6 28 4 25 1" />
+            </svg>
+          )}
         </span>
         <span className="apb-tx">
           <span className="apb-nm">{app.name}</span>
