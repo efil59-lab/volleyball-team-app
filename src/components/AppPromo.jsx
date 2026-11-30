@@ -19,7 +19,7 @@ const tag = (url) => `${url}?utm_source=${SRC}&utm_medium=app-link&utm_campaign=
 
 const APPS = [
   { id: "mk", name: "המטבח שלי", pitch: "ראית מתכון? שמרת. המטבח מסדר, ואת מוצאת.",
-    icon: "/promo/kitchen.png", url: tag("https://hamitbach.vercel.app/") },
+    icon: "/promo/kitchen.png", url: tag("https://matkonli.app/") },
   { id: "cf", name: "CartFlow", pitch: "רשימת קניות אחת לכל המשפחה — מתעדכנת אצל כולם בזמן אמת.",
     icon: "/promo/cartflow.png", url: tag("https://mycartflow.app/guest/") },
 ];
