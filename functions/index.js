@@ -1073,6 +1073,7 @@ async function calendarToken(teamId) {
 // כי לטוקנים אין מייל ואין דרך אחרת לזהות את הטלפון שלו. מירי לא מקבלת.
 // השם נקבע בשרת לפי members/{uid} — לא לפי מה שהלקוח שולח.
 const PROMO_APPS = { cf: "CartFlow", mk: "המטבח שלי" };
+const PROMO_BANNER = { cf: "באנר הקניות", mk: "באנר המתכונים" }; // אפי: שיהיה ברור על איזה באנר
 const PROMO_ICON = { cf: "🛒", mk: "🍳" };
 exports.promoClick = onCall(async (request) => {
   const { teamId, app } = request.data || {};
@@ -1113,8 +1114,8 @@ exports.promoClick = onCall(async (request) => {
     const owner = (await getTeamPushTokens(teamId)).filter((t) => hasRole(t, "player") && ghostIds.has(String(t.playerId)));
     const hm = new Date().toLocaleTimeString("he-IL", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
     const r = await sendPush(owner, {
-      title: `${PROMO_ICON[app]} ${name}${pl && pl.ghost ? " (בדיקה)" : ""} לחצה על ${PROMO_APPS[app]}`,
-      body: `באנר האפליקציות · ${hm}`,
+      title: `${PROMO_ICON[app]} ${name}${pl && pl.ghost ? " (בדיקה)" : ""} לחצה על ${PROMO_BANNER[app]}`,
+      body: `${PROMO_APPS[app]} · ${hm}`,
       url: `/?team=${teamId}`,
       tag: `promo_${key}`,
     });

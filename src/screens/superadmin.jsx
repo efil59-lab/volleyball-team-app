@@ -299,8 +299,8 @@ function SuperAdminScreen({ pc, sc, authUser, onGoogle, onBack }) {
           {promoClicks && promoClicks.map(c => (
             <div key={c.teamId + c.id} style={{ borderTop: "1px solid #f1f5f9", paddingTop: 7, marginTop: 7, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>{c.name || "—"}{c.ghost ? " 👻" : ""}</span>
-              {c.cf > 0 && <span style={{ fontSize: 11.5, color: "#64748b" }}>🛒 CartFlow{c.cf > 1 ? ` ×${c.cf}` : ""}</span>}
-              {c.mk > 0 && <span style={{ fontSize: 11.5, color: "#64748b" }}>🍳 המטבח{c.mk > 1 ? ` ×${c.mk}` : ""}</span>}
+              {c.cf > 0 && <span style={{ fontSize: 11.5, color: "#64748b" }}>🛒 באנר הקניות{c.cf > 1 ? ` ×${c.cf}` : ""}</span>}
+              {c.mk > 0 && <span style={{ fontSize: 11.5, color: "#64748b" }}>🍳 באנר המתכונים{c.mk > 1 ? ` ×${c.mk}` : ""}</span>}
               <span style={{ fontSize: 11.5, color: "#94a3b8", marginRight: "auto" }}>{c.teamId} · {agoOf(c.last)}</span>
             </div>
           ))}
