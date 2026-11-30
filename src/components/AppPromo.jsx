@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import "../styles/promo-banner.css";
 import CartFlowIcon from "./CartFlowIcon";
+import { promoClickRemote } from "../lib/db";
 
 // ── באנר לאפליקציות של אפי — בתחלופה ─────────────────────────────────────────
 // אפי, 12.11.26: "המטבח שלי" ו-CartFlow, אחד בכל כניסה ("כניסה" = טעינה של
@@ -49,7 +50,7 @@ export default function AppPromo({ only }) {
   useEffect(loadFont, []);
   return (
     <div className={`apb apb-${app.id}`}>
-      <a className="apb-link" href={app.url} target="_blank" rel="noopener">
+      <a className="apb-link" href={app.url} target="_blank" rel="noopener" onClick={() => promoClickRemote(app.id)}>
         <span className="apb-stk" aria-hidden="true">
           {app.id === "cf" ? <CartFlowIcon /> : <img src={app.icon} alt="" width="58" height="58" />}
           {/* אדים: קווים גליים כמו בקומיקס (עיגולים נראו כמו "Zzz" — אפי, 30.11.26) */}

@@ -269,6 +269,15 @@ async function superAdminFeedbackList() {
   const res = await callSuperFeedbackFn({ op: "list" });
   return (res.data && res.data.items) || [];
 }
+const callPromoClickFn = httpsCallable(functions, "promoClick");
+// לחיצה על באנר האפליקציות — אש ושכח; כישלון לא מפריע לקישור להיפתח
+function promoClickRemote(app) {
+  callPromoClickFn({ teamId: CURRENT_TEAM, app }).catch((e) => console.error("promoClick:", e));
+}
+async function superAdminPromoClicks() {
+  const res = await callSuperFeedbackFn({ op: "promoClicks" });
+  return (res.data && res.data.items) || [];
+}
 async function superAdminCalendarOpens() {
   const res = await callSuperFeedbackFn({ op: "calendarOpens" });
   return (res.data && res.data.items) || [];
@@ -555,7 +564,7 @@ export {
   adminResetPlayer, adminDeletePlayerRemote, adminDeleteTeamRemote, notifyTeamPushRemote, testPushRemote,
   notifyPlayerJoinedRemote, notifyPlayerActivityRemote, savePlayerDevice,
   superAdminChatList, superAdminChatDelete, adminPushStatusRemote, setPlayerManagerRemote,
-  sendFeedbackRemote, superAdminFeedbackList, superAdminFeedbackDelete, superAdminCalendarOpens, calendarLinkRemote,
+  sendFeedbackRemote, superAdminFeedbackList, superAdminFeedbackDelete, superAdminCalendarOpens, calendarLinkRemote, promoClickRemote, superAdminPromoClicks,
   adminResetTeamActivityRemote, adminResetPlayerToSetupRemote,
   syncTeamIndex, listAllTeams, setTeamStatus, setTeamPaid, extendTrial, setTeamPromoHidden, seedNewTeam, generateTeamId, resolveAdminTeam,
   pollVote, pollUpsert, pollSetActive, pollDelete, applauseAdd, personalNotifAdd, personalNotifSetItems,

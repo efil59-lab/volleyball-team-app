@@ -359,6 +359,12 @@ exports.superAdminFeedback = onCall(async (request) => {
       .sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 300);
     return { ok: true, items };
   }
+  if (op === "promoClicks") {
+    const snap = await db.collectionGroup("promoClicks").get();
+    const items = snap.docs.map((x) => ({ id: x.id, teamId: x.ref.parent.parent.id, ...x.data() }))
+      .sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 300);
+    return { ok: true, items };
+  }
   if (op === "delete") {
     if (!id || !SAFE_ID.test(String(id))) throw new HttpsError("invalid-argument", "id לא חוקי");
     await db.doc(`feedback/${id}`).delete();
@@ -1059,6 +1065,56 @@ async function calendarToken(teamId) {
   await ref.set({ value: { token, createdAt: new Date().toISOString() } });
   return token;
 }
+
+// ── לחיצה על באנר האפליקציות (אפי, 30.11.26) ──────────────────────────────
+// אפי רוצה לדעת מי לחצה: נרשם ב-teams/{t}/promoClicks/{מי} (נקרא רק בפאנל
+// הבעלים) ונשלח push למכשיר של אפי — המכשיר שמחובר לחשבון הבדיקה (ghost),
+// כי לטוקנים אין מייל ואין דרך אחרת לזהות את הטלפון שלו. מירי לא מקבלת.
+// השם נקבע בשרת לפי members/{uid} — לא לפי מה שהלקוח שולח.
+const PROMO_APPS = { cf: "CartFlow", mk: "המטבח שלי" };
+const PROMO_ICON = { cf: "🛒", mk: "🍳" };
+exports.promoClick = onCall(async (request) => {
+  const { teamId, app } = request.data || {};
+  if (!teamId || !SAFE_ID.test(String(teamId)) || !PROMO_APPS[app]) throw new HttpsError("invalid-argument", "בקשה לא חוקית");
+  const uid = request.auth ? request.auth.uid : null;
+  let pl = null;
+  if (uid) {
+    const mem = await db.doc(`teams/${teamId}/members/${uid}`).get();
+    if (mem.exists) {
+      const pid = mem.data().playerId;
+      pl = (await getTeamValue(teamId, "players", [])).find((p) => Number(p.id) === Number(pid)) || null;
+    }
+  }
+  const key = pl ? `p${pl.id}` : `anon_${uid || "x"}`;
+  const name = pl ? pl.name : "מישהי שעוד לא בחרה שם";
+  const ref = db.doc(`teams/${teamId}/promoClicks/${key}`);
+  const now = Date.now();
+  let fresh = true;
+  await db.runTransaction(async (tx) => {
+    const cur = await tx.get(ref);
+    const prev = cur.exists ? cur.data() : {};
+    // לחיצה כפולה / חזרה מהירה לאותו באנר בתוך דקה = לחיצה אחת
+    if (prev.lastApp === app && prev.last && now - prev.last < 60000) { fresh = false; return; }
+    tx.set(ref, { playerId: pl ? pl.id : null, name, ghost: !!(pl && pl.ghost),
+      first: prev.first || now, last: now, lastApp: app,
+      cf: (prev.cf || 0) + (app === "cf" ? 1 : 0), mk: (prev.mk || 0) + (app === "mk" ? 1 : 0) });
+  });
+  if (!fresh) return { ok: true, skipped: "repeat" };
+  try {
+    const players = await getTeamValue(teamId, "players", []);
+    const ghostIds = new Set(players.filter((p) => p.ghost).map((p) => String(p.id)));
+    const owner = (await getTeamPushTokens(teamId)).filter((t) => hasRole(t, "player") && ghostIds.has(String(t.playerId)));
+    const hm = new Date().toLocaleTimeString("he-IL", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+    const r = await sendPush(owner, {
+      title: `${PROMO_ICON[app]} ${name}${pl && pl.ghost ? " (בדיקה)" : ""} לחצה על ${PROMO_APPS[app]}`,
+      body: `באנר האפליקציות · ${hm}`,
+      url: `/?team=${teamId}`,
+      tag: `promo_${key}`,
+    });
+    console.log(`promoClick team=${teamId} who=${key} app=${app} sent=${r.sent}/${owner.length}`);
+  } catch (e) { console.error("promoClick push:", e); }
+  return { ok: true };
+});
 
 exports.calendarLink = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות");
