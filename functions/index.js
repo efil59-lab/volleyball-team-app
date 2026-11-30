@@ -362,6 +362,7 @@ exports.superAdminFeedback = onCall(async (request) => {
   if (op === "promoClicks") {
     const snap = await db.collectionGroup("promoClicks").get();
     const items = snap.docs.map((x) => ({ id: x.id, teamId: x.ref.parent.parent.id, ...x.data() }))
+      .filter((x) => !x.ghost)
       .sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 300);
     return { ok: true, items };
   }
@@ -1085,6 +1086,8 @@ exports.promoClick = onCall(async (request) => {
       pl = (await getTeamValue(teamId, "players", [])).find((p) => Number(p.id) === Number(pid)) || null;
     }
   }
+  // חשבון הבדיקה (של אפי) לא נספר ולא מקפיץ התראה (אפי, 30.11.26)
+  if (pl && pl.ghost) return { ok: true, skipped: "ghost" };
   const key = pl ? `p${pl.id}` : `anon_${uid || "x"}`;
   const name = pl ? pl.name : "מישהי שעוד לא בחרה שם";
   const ref = db.doc(`teams/${teamId}/promoClicks/${key}`);
