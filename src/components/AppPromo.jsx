@@ -45,12 +45,12 @@ function loadFont() {
   document.head.appendChild(l);
 }
 
-export default function AppPromo({ only }) {
+export default function AppPromo({ only, playerId }) {
   const app = only ? APPS.find(a => a.id === only) : APPS[currentPick()];
   useEffect(loadFont, []);
   return (
     <div className={`apb apb-${app.id}`}>
-      <a className="apb-link" href={app.url} target="_blank" rel="noopener" onClick={() => promoClickRemote(app.id)}>
+      <a className="apb-link" href={app.url} target="_blank" rel="noopener" onClick={() => promoClickRemote(app.id, playerId)}>
         <span className="apb-stk" aria-hidden="true">
           {app.id === "cf" ? <CartFlowIcon /> : <img src={app.icon} alt="" width="58" height="58" />}
           {/* אדים: קווים גליים כמו בקומיקס (עיגולים נראו כמו "Zzz" — אפי, 30.11.26) */}

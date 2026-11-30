@@ -1078,14 +1078,18 @@ exports.promoClick = onCall(async (request) => {
   const { teamId, app } = request.data || {};
   if (!teamId || !SAFE_ID.test(String(teamId)) || !PROMO_APPS[app]) throw new HttpsError("invalid-argument", "בקשה לא חוקית");
   const uid = request.auth ? request.auth.uid : null;
+  // מי לחצה: קודם לפי החשבון המחובר (members/{uid}); אם אין כזה — לפי השחקנית
+  // שהמכשיר זוכר. נחוץ כי במכשיר של אפי (וכל מנהלת) מחובר חשבון Google של
+  // המנהל, בלי members, ואז גם חשבון הבדיקה נרשם כ"מישהי שלא בחרה שם".
   let pl = null;
+  const players = await getTeamValue(teamId, "players", []);
+  const byId = (pid) => players.find((p) => Number(p.id) === Number(pid)) || null;
   if (uid) {
     const mem = await db.doc(`teams/${teamId}/members/${uid}`).get();
-    if (mem.exists) {
-      const pid = mem.data().playerId;
-      pl = (await getTeamValue(teamId, "players", [])).find((p) => Number(p.id) === Number(pid)) || null;
-    }
+    if (mem.exists) pl = byId(mem.data().playerId);
   }
+  const claimed = request.data && request.data.playerId;
+  if (!pl && claimed !== null && claimed !== undefined && claimed !== "") pl = byId(claimed);
   // חשבון הבדיקה (של אפי) לא נספר ולא מקפיץ התראה (אפי, 30.11.26)
   if (pl && pl.ghost) return { ok: true, skipped: "ghost" };
   const key = pl ? `p${pl.id}` : `anon_${uid || "x"}`;

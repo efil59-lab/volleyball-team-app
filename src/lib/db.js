@@ -271,8 +271,8 @@ async function superAdminFeedbackList() {
 }
 const callPromoClickFn = httpsCallable(functions, "promoClick");
 // לחיצה על באנר האפליקציות — אש ושכח; כישלון לא מפריע לקישור להיפתח
-function promoClickRemote(app) {
-  callPromoClickFn({ teamId: CURRENT_TEAM, app }).catch((e) => console.error("promoClick:", e));
+function promoClickRemote(app, playerId) {
+  callPromoClickFn({ teamId: CURRENT_TEAM, app, playerId: playerId ?? null }).catch((e) => console.error("promoClick:", e));
 }
 async function superAdminPromoClicks() {
   const res = await callSuperFeedbackFn({ op: "promoClicks" });

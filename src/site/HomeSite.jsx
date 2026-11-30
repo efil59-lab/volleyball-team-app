@@ -191,7 +191,7 @@ export default function HomeSite({
                   <span><b>הצ׳אט הקבוצתי</b><span>מה מתחדש אצל הבנות</span></span>
                 </button>
               </div>
-              <div style={{ maxWidth: 520 }}><AppPromo /></div>
+              <div style={{ maxWidth: 520 }}><AppPromo playerId={me && me.id} /></div>
             </>
           ) : (
             <section className="st-p-card">
