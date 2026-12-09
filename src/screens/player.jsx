@@ -758,7 +758,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
                   כאן ולא רק בדף הבית: שחקנית שהמכשיר זוכר נכנסת ישר למסך הזה. */}
               {/* מנוי ללוח השנה של הטלפון — לכולן מגרסה 22 (אפי, 21.11.26) */}
               {!preview && <div style={{ marginTop: 14 }}><CalendarSubscribe pc={pc} /></div>}
-              {!isDesk && <div style={{ marginTop: 14 }}><AppPromo playerId={player.id} /></div>}
+              {!isDesk && <AppPromo float aboveNav playerId={player.id} />}
             </>
           )}
 

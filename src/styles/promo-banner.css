@@ -175,3 +175,24 @@ html[data-theme="dark"] .apb-mk { --apb-paper: #2A2420; --apb-ink: #F6EBDD; }
   .apb-stk, .apb-nm, .apb-mk .apb-stk img, .apb-steam path, .cfi-cart, .cfi-speed, .cfi-trail, .cfi-g, .cfi-eye { animation: none; }
   .apb-steam { display: none; }
 }
+
+/* הבאנר הצף (AppPromo float) — כפתור ההסתרה בשפת הבאנר: עיגול נייר, קו דיו, צל קשה */
+.apb-x {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 4px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #1F2333;
+  background: #FFF5EA;
+  color: #1F2333;
+  box-shadow: 2px 2px 0 #1F2333;
+  font: 800 13px/1 'Rubik', system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+html[data-theme="dark"] .apb-x { background: #24222B; color: #F4ECE0; border-color: #F4ECE0; box-shadow: 2px 2px 0 #000; }

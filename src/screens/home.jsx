@@ -297,9 +297,9 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
         {/* הזמנה ל"המטבח שלי". לא תלויה ב-hidePromoBanner: המתג ההוא משתיק את
             הצעת המכירה של האפליקציה עצמה, וזו הזמנה אחרת. */}
         {/* בתחתית המסך (אפי, 21.11.26): margin-top:auto דוחף אותו למטה כשיש מקום */}
-        <div style={{ marginTop: "auto", padding: "14px 16px 0" }}><AppPromo playerId={me && me.id} /></div>
-
         {adminLink}
+        {/* צף בתחתית המסך ועולה מלמטה (אפי, 9.12.26) — ראה AppPromo */}
+        <AppPromo float playerId={me && me.id} />
       </div>
     );
   }

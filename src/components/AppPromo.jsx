@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "../styles/promo-banner.css";
 import CartFlowIcon from "./CartFlowIcon";
 import { promoClickRemote } from "../lib/db";
@@ -24,6 +24,12 @@ const APPS = [
     icon: "/promo/cartflow.png", url: tag("https://mycartflow.app/guest/") },
 ];
 const TURN_KEY = "vb_promo_turn";
+// בטלפון (אפי, 9.12.26, "כמו בגול־טיים"): הבאנר צף בתחתית המסך, עולה מלמטה רגע
+// אחרי שהמסך נטען — ונשאר. ✕ מסתיר אותו לכניסה הזאת בלבד (שום דבר לא נשמר).
+const RISE_AFTER = 2500;  // הכניסה הראשונה: קודם התוכן, אחר כך הבאנר
+const RISE_AGAIN = 600;   // מעבר בין מסכים באותה כניסה: עולה שוב, בלי לחכות
+let risenOnce = false;
+let dismissed = false;
 
 // נקבע פעם אחת לכל טעינה של האפליקציה, ומתקדם בטעינה הבאה
 let pick = null;
@@ -45,7 +51,14 @@ function loadFont() {
   document.head.appendChild(l);
 }
 
-export default function AppPromo({ only, playerId }) {
+// float: צף בתחתית המסך. aboveNav: יושב מעל סרגל הלשוניות התחתון (המסך האישי).
+// במקום שבו הוא מורכב נשאר מרווח בגובה הבאנר, כדי שהשורה האחרונה לא תוסתר מאחוריו.
+export default function AppPromo({ only, playerId, float, aboveNav }) {
+  if (float) return <FloatingPromo playerId={playerId} aboveNav={aboveNav} />;
+  return <PromoCard only={only} playerId={playerId} />;
+}
+
+function PromoCard({ only, playerId }) {
   const app = only ? APPS.find(a => a.id === only) : APPS[currentPick()];
   useEffect(loadFont, []);
   return (
@@ -69,5 +82,78 @@ export default function AppPromo({ only, playerId }) {
         <span className="apb-go">לאפליקציה ←</span>
       </a>
     </div>
+  );
+}
+
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function FloatingPromo({ playerId, aboveNav }) {
+  const [shown, setShown] = useState(false); // מורכב ברגע העלייה, כדי שהמדבקה והחותמת יתנגנו לעין
+  const [up, setUp] = useState(false);
+  const [gone, setGone] = useState(dismissed);
+  const [nav, setNav] = useState(0);
+  const [h, setH] = useState(0);
+  const boxRef = useRef(null);
+  const reduced = useRef(reducedMotion());
+
+  useEffect(() => {
+    if (gone) return;
+    let t2;
+    const t = setTimeout(() => {
+      risenOnce = true;
+      setShown(true);
+      t2 = setTimeout(() => setUp(true), 30);
+    }, reduced.current ? 0 : risenOnce ? RISE_AGAIN : RISE_AFTER);
+    return () => { clearTimeout(t); clearTimeout(t2); };
+  }, [gone]);
+
+  // גובה הסרגל התחתון וגובה הבאנר — נמדדים, לא מנוחשים (התראות/גופן משנים אותם)
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const measure = () => {
+      const n = aboveNav ? document.querySelector(".bottom-nav") : null;
+      setNav(n && getComputedStyle(n).display !== "none" ? n.getBoundingClientRect().height : 0); // fixed → offsetParent תמיד null
+      if (boxRef.current) setH(boxRef.current.offsetHeight);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const f = setTimeout(measure, 800); // אחרי שגופן Rubik נטען
+    return () => { window.removeEventListener("resize", measure); clearTimeout(f); };
+  }, [shown, aboveNav]);
+
+  if (gone) return null;
+  const hide = () => { dismissed = true; setUp(false); setTimeout(() => setGone(true), 450); };
+
+  return (
+    <>
+      {/* המקום שהבאנר תופס בגלילה — כדי שהתוכן האחרון לא יישאר מאחוריו */}
+      <div aria-hidden="true" style={{ height: shown ? h : 0 }} />
+      {shown && (
+        <div
+          className="apb-float"
+          style={{
+            position: "fixed",
+            insetInline: 0,
+            bottom: nav,
+            zIndex: 220, // מתחת לסרגל התחתון (230) ולחלונות (300+), מעל התוכן
+            transform: up ? "translateY(0)" : `translateY(calc(110% + ${nav}px))`,
+            transition: reduced.current ? "none" : "transform .45s cubic-bezier(.22,.61,.36,1)",
+            paddingBottom: nav ? 0 : "env(safe-area-inset-bottom, 0px)",
+            pointerEvents: up ? "auto" : "none",
+          }}
+        >
+          <div ref={boxRef} style={{ maxWidth: 560, margin: "0 auto", padding: "12px 12px 10px", position: "relative" }}>
+            <PromoCard playerId={playerId} />
+            <button
+              onClick={hide}
+              aria-label="הסתר"
+              title="הסתר עד הכניסה הבאה"
+              className="apb-x"
+            >✕</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
