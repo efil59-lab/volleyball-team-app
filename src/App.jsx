@@ -272,7 +272,15 @@ export default function App() {
         if (teamId === "__PENDING_REQUEST__") { setScreen("pending-request"); return; }
         if (teamId === "__NOT_REGISTERED__") { setScreen("not-registered"); return; }
         setCurrentTeam(teamId);
-        await loadTeamData();
+        const tdA = await loadTeamData();
+        // 9.12.26 (אפי): מכשיר המנהל שזוכר את חשבון הבדיקה (ghost) נכנס בטלפון כמו כל
+        // שחקנית — למסך "בוקר טוב" — כדי שהבדיקה תראה בדיוק מה הבנות רואות. לפאנל
+        // מגיעים משם: המסך האישי → "פאנל ניהול". במחשב ובלי חשבון בדיקה זכור — כמו קודם.
+        const ghostHere = (tdA?.players || []).find(p => p.ghost && localStorage.getItem("rememberPlayer_" + p.id) === "1");
+        if (ghostHere && !window.matchMedia("(min-width: 1100px) and (min-height: 600px)").matches) {
+          setScreen("home");
+          return;
+        }
         setScreen("admin");
         return;
       }
