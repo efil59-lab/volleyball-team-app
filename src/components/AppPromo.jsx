@@ -18,12 +18,34 @@ const SRC = "volleyball";
 const tag = (url) => `${url}?utm_source=${SRC}&utm_medium=app-link&utm_campaign=cross-promo&ref=${SRC}`;
 
 const APPS = [
-  { id: "mk", name: "המטבח שלי", pitch: "ראית מתכון? שמרת. המטבח מסדר, ואת מוצאת.",
+  { id: "mk", name: "המטבח שלי", pitch: "ראית מתכון? שמרת. המטבח מסדר, ואת מוצאת.", short: "המתכונים שלך במקום אחד",
     icon: "/promo/kitchen.png", url: tag("https://matkonli.app/") },
-  { id: "cf", name: "CartFlow", pitch: "רשימת קניות אחת לכל המשפחה — מתעדכנת אצל כולם בזמן אמת.",
+  { id: "cf", name: "CartFlow", pitch: "רשימת קניות אחת לכל המשפחה — מתעדכנת אצל כולם בזמן אמת.", short: "רשימת הקניות של המשפחה",
     icon: "/promo/cartflow.png", url: tag("https://mycartflow.app/guest/") },
 ];
 const TURN_KEY = "vb_promo_turn";
+// מי שכבר לחצה על אפליקציה מקבלת אותה מהכניסה הבאה כפס צר (אפי, 9.12.26) — לפי
+// אפליקציה ולפי מכשיר. המסך האישי לא מושפע: שם הבאנר בתחתית העמוד ולא מפריע.
+const CLICKED_KEY = "vb_promo_clicked";
+function clickedApps() {
+  try { return JSON.parse(localStorage.getItem(CLICKED_KEY) || "[]") || []; } catch { return []; }
+}
+// נקרא פעם אחת לכל טעינה — לחיצה עכשיו משנה את הכניסה הבאה, לא את הבאנר שעל המסך
+let slimAtLoad = null;
+function slimNow(id) {
+  if (slimAtLoad === null) slimAtLoad = clickedApps();
+  return slimAtLoad.includes(id);
+}
+function rememberClick(id) {
+  try {
+    const c = clickedApps();
+    if (!c.includes(id)) localStorage.setItem(CLICKED_KEY, JSON.stringify([...c, id]));
+  } catch { /* private mode */ }
+}
+function onPromoClick(id, playerId) {
+  rememberClick(id);
+  promoClickRemote(id, playerId);
+}
 // בטלפון (אפי, 9.12.26, "כמו בגול־טיים"): הבאנר צף בתחתית המסך, עולה מלמטה רגע
 // אחרי שהמסך נטען — ונשאר. ✕ מסתיר אותו לכניסה הזאת בלבד (שום דבר לא נשמר).
 const RISE_AFTER = 1000;  // הכניסה הראשונה: קודם התוכן, אחר כך הבאנר (2.5 שנ׳ היה מאוחר מדי — אפי, 9.12.26)
@@ -68,7 +90,7 @@ function PromoCard({ only, playerId, other }) {
   useEffect(loadFont, []);
   return (
     <div className={`apb apb-${app.id}`}>
-      <a className="apb-link" href={app.url} target="_blank" rel="noopener" onClick={() => promoClickRemote(app.id, playerId)}>
+      <a className="apb-link" href={app.url} target="_blank" rel="noopener" onClick={() => onPromoClick(app.id, playerId)}>
         <span className="apb-stk" aria-hidden="true">
           {app.id === "cf" ? <CartFlowIcon /> : <img src={app.icon} alt="" width="58" height="58" />}
           {/* אדים: קווים גליים כמו בקומיקס (עיגולים נראו כמו "Zzz" — אפי, 30.11.26) */}
@@ -93,7 +115,21 @@ function PromoCard({ only, playerId, other }) {
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+function SlimStrip({ playerId }) {
+  const app = APPS[currentPick()];
+  useEffect(loadFont, []);
+  return (
+    <a className={`apb apb-${app.id} apb-slim`} href={app.url} target="_blank" rel="noopener" onClick={() => onPromoClick(app.id, playerId)}>
+      <img src={app.icon} alt="" width="30" height="30" />
+      <span className="apb-slim-nm">{app.name}</span>
+      <span className="apb-slim-pt">{app.short}</span>
+      <span className="apb-slim-go" aria-hidden="true">←</span>
+    </a>
+  );
+}
+
 function FloatingPromo({ playerId, aboveNav }) {
+  const slim = slimNow(APPS[currentPick()].id);
   const [shown, setShown] = useState(false); // מורכב ברגע העלייה, כדי שהמדבקה והחותמת יתנגנו לעין
   const [up, setUp] = useState(false);
   const [gone, setGone] = useState(dismissed);
@@ -149,13 +185,13 @@ function FloatingPromo({ playerId, aboveNav }) {
           }}
         >
           <div ref={boxRef} style={{ maxWidth: 560, margin: "0 auto", padding: "12px 12px 10px", position: "relative" }}>
-            <PromoCard playerId={playerId} />
-            <button
+            {slim ? <SlimStrip playerId={playerId} /> : <PromoCard playerId={playerId} />}
+            {!slim && <button
               onClick={hide}
               aria-label="הסתר"
               title="הסתר עד הכניסה הבאה"
               className="apb-x"
-            >✕</button>
+            >✕</button>}
           </div>
         </div>
       )}

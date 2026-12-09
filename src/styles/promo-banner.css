@@ -196,3 +196,30 @@ html[data-theme="dark"] .apb-mk { --apb-paper: #2A2420; --apb-ink: #F6EBDD; }
   cursor: pointer;
 }
 html[data-theme="dark"] .apb-x { background: #24222B; color: #F4ECE0; border-color: #F4ECE0; box-shadow: 2px 2px 0 #000; }
+
+/* הפס הצר — למי שכבר לחצה על האפליקציה (AppPromo SlimStrip) */
+.apb-slim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px 0 10px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--apb-shadow);
+  color: var(--apb-ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.apb-slim img {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid var(--apb-ink);
+  box-sizing: border-box;
+  background: #fff;
+}
+.apb-slim-nm { font-family: 'Rubik', 'Heebo', system-ui, sans-serif; font-weight: 900; font-size: 16px; white-space: nowrap; }
+.apb-slim-pt { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apb-slim-go { font-family: 'Rubik', system-ui, sans-serif; font-weight: 900; font-size: 18px; }
