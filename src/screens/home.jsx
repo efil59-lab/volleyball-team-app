@@ -47,6 +47,14 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // שחקנית שהמכשיר "זוכר" — אם קיימת, מציגים דשבורד אישי (מצב א'); אחרת רשימת בחירה (מצב ב')
   // rememberPlayer נשמר רק לאחר כניסה מוצלחת — עדות מספקת בלי לדרוש setupDone שאולי טרם נטען.
   const me = !forceRoster ? players.find(p => localStorage.getItem("rememberPlayer_" + p.id) === "1") : null;
+  // התראת "נכנסה לאפליקציה" למנהלת — גם מכאן, כי מ-9.12.26 רוב הכניסות נוחתות במסך הזה
+  // ולא במסך האישי. רק עם חיבור מייל (כמו כל כתיבה של שחקנית); חלון הצינון בשרת מונע
+  // התראה כפולה כשהיא ממשיכה מכאן למסך האישי.
+  const meId = me ? me.id : null;
+  useEffect(() => {
+    if (!meId || !auth.currentUser || auth.currentUser.isAnonymous) return;
+    notifyPlayerActivityRemote(CURRENT_TEAM, meId, "login");
+  }, [meId]);
 
   // כותרת דקה משותפת לשני המצבים (כולל לחיצה ארוכה על הלוגו → סופר-אדמין)
   const header = (

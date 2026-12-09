@@ -318,6 +318,9 @@ export default function App() {
         if (!isStandalone) setShowInstall(true);
         else if (seenWhatsNew < WHATS_NEW.version) setShowWhatsNew(true);
         else if (toArchive) { setCurrentPlayer(remembered); setAdminFromPlayer(true); setScreen(s => s === "splash" ? "admin" : s); }
+        // 9.12.26 (אפי): בטלפון שחקנית זכורה נוחתת במסך שלפני האישי ("בוקר טוב") — אישור
+        // הגעה בלחיצה אחת, בלי כל המסך האישי. מנהלות (וגם המחשב) ממשיכות ישר למסך האישי. חשבון הבדיקה (ghost) מתנהג כמו שחקנית — כדי לראות מה הן רואות.
+        else if (remembered && (!remembered.manager || remembered.ghost) && !window.matchMedia("(min-width: 1100px) and (min-height: 600px)").matches) setScreen(s => s === "splash" ? "home" : s);
         else if (remembered) { setCurrentPlayer(remembered); setScreen(s => s === "splash" ? "player" : s); }
         else setScreen(s => s === "splash" ? "home" : s);
       }, 1200);
