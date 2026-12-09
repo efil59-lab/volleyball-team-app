@@ -53,8 +53,11 @@ function loadFont() {
 
 // float: צף בתחתית המסך. aboveNav: יושב מעל סרגל הלשוניות התחתון (המסך האישי).
 // במקום שבו הוא מורכב נשאר מרווח בגובה הבאנר, כדי שהשורה האחרונה לא תוסתר מאחוריו.
-export default function AppPromo({ only, playerId, float, aboveNav }) {
+// reveal: נשאר במקומו בעמוד, ועולה מלמטה כשגוללים אליו (המסך האישי — אפי, 9.12.26:
+// שם הבאנר הצף כיסה את מוני הנוכחות והכפתורים, כי המסך ארוך).
+export default function AppPromo({ only, playerId, float, aboveNav, reveal }) {
   if (float) return <FloatingPromo playerId={playerId} aboveNav={aboveNav} />;
+  if (reveal) return <RevealPromo playerId={playerId} />;
   return <PromoCard only={only} playerId={playerId} />;
 }
 
@@ -155,5 +158,33 @@ function FloatingPromo({ playerId, aboveNav }) {
         </div>
       )}
     </>
+  );
+}
+
+function RevealPromo({ playerId }) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(() => reducedMotion() || typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (inView || !ref.current) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
+      { threshold: 0.25 });
+    io.observe(ref.current);
+    // גיבוי: בדיקה ידנית בכל גלילה (גם של מכל פנימי — capture), למקרה שה-observer מאחר
+    const check = () => {
+      const r = ref.current && ref.current.getBoundingClientRect();
+      if (r && r.top < window.innerHeight - 40 && r.bottom > 0) { setInView(true); io.disconnect(); }
+    };
+    window.addEventListener("scroll", check, { capture: true, passive: true });
+    return () => { io.disconnect(); window.removeEventListener("scroll", check, { capture: true }); };
+  }, [inView]);
+  return (
+    <div ref={ref} style={{
+      transform: inView ? "translateY(0)" : "translateY(48px)",
+      opacity: inView ? 1 : 0,
+      transition: "transform .5s cubic-bezier(.22,.61,.36,1), opacity .35s ease",
+    }}>
+      {/* key: נבנה מחדש כשנכנס לעין, כדי שהמדבקה והחותמת יתנגנו מול העיניים */}
+      <PromoCard key={inView ? "in" : "out"} playerId={playerId} />
+    </div>
   );
 }
