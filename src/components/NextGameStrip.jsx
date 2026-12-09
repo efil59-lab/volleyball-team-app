@@ -70,7 +70,7 @@ export function GamesSheet({ events, archive, newIds, onClose, halls }) {
             const past = g.date < t || !!g.outcome;
             const isNext = g.id === nextId;
             return (
-              <div key={g.id} style={{ display: "flex", alignItems: "stretch", background: "white", borderRadius: 14, overflow: "hidden", border: isNext ? "2px solid #f5c842" : "1px solid #dfe3f0", opacity: past && !g.outcome ? 0.6 : 1 }}>
+              <div key={g.id} style={{ display: "flex", alignItems: "stretch", flexShrink: 0, background: "white", borderRadius: 14, overflow: "hidden", border: isNext ? "2px solid #f5c842" : "1px solid #dfe3f0", opacity: past && !g.outcome ? 0.6 : 1 }}>
                 <div style={{ flex: "0 0 74px", background: past ? "#64748b" : "#1a237e", color: "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "8px 0" }}>
                   <b style={{ fontSize: 24, lineHeight: 1, fontWeight: 900 }}>{d.getDate()}</b>
                   <span style={{ fontSize: 11.5, fontWeight: 700, color: past ? "#e2e8f0" : "#f5c842", marginTop: 2 }}>{MONTHS[d.getMonth()]}{d.getFullYear() !== thisYear ? ` ${d.getFullYear()}` : ""}</span>
