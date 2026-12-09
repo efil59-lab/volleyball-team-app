@@ -61,8 +61,10 @@ export default function AppPromo({ only, playerId, float, aboveNav, reveal }) {
   return <PromoCard only={only} playerId={playerId} />;
 }
 
-function PromoCard({ only, playerId }) {
-  const app = only ? APPS.find(a => a.id === only) : APPS[currentPick()];
+// other: האפליקציה השנייה מזו של הכניסה הזאת. אפי, 9.12.26: במסך "בוקר טוב" באנר אחד,
+// ובמסך האישי השני — כך שבאותה כניסה רואים את שניהם, והסדר מתחלף בכניסה הבאה.
+function PromoCard({ only, playerId, other }) {
+  const app = only ? APPS.find(a => a.id === only) : APPS[(currentPick() + (other ? 1 : 0)) % APPS.length];
   useEffect(loadFont, []);
   return (
     <div className={`apb apb-${app.id}`}>
@@ -184,7 +186,7 @@ function RevealPromo({ playerId }) {
       transition: "transform .5s cubic-bezier(.22,.61,.36,1), opacity .35s ease",
     }}>
       {/* key: נבנה מחדש כשנכנס לעין, כדי שהמדבקה והחותמת יתנגנו מול העיניים */}
-      <PromoCard key={inView ? "in" : "out"} playerId={playerId} />
+      <PromoCard key={inView ? "in" : "out"} playerId={playerId} other />
     </div>
   );
 }
