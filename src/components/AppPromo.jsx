@@ -17,11 +17,15 @@ import { promoClickRemote } from "../lib/db";
 const SRC = "volleyball";
 const tag = (url) => `${url}?utm_source=${SRC}&utm_medium=app-link&utm_campaign=cross-promo&ref=${SRC}`;
 
+// באנדרואיד הלחיצה מורידה את האפליקציה עצמה (APK שמתארח באתר שלה, אפי 10.12.26);
+// באייפון APK לא רלוונטי, אז שם נשארת הכתובת באתר.
+const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
 const APPS = [
   { id: "mk", name: "המטבח שלי", pitch: "ראית מתכון? שמרת. המטבח מסדר, ואת מוצאת.", short: "המתכונים שלך במקום אחד",
-    icon: "/promo/kitchen.png", url: tag("https://matkonli.app/") },
+    icon: "/promo/kitchen.png", url: IS_ANDROID ? "https://matkonli.app/matkonli.apk" : tag("https://matkonli.app/") },
   { id: "cf", name: "CartFlow", pitch: "רשימת קניות אחת לכל המשפחה — מתעדכנת אצל כולם בזמן אמת.", short: "רשימת הקניות של המשפחה",
-    icon: "/promo/cartflow.png", url: tag("https://mycartflow.app/guest/") },
+    icon: "/promo/cartflow.png", url: IS_ANDROID ? "https://mycartflow.app/cartflow.apk" : tag("https://mycartflow.app/guest/") },
 ];
 const TURN_KEY = "vb_promo_turn";
 // מי שכבר לחצה על אפליקציה מקבלת אותה מהכניסה הבאה כפס צר (אפי, 9.12.26) — לפי
