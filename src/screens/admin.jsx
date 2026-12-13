@@ -2125,6 +2125,8 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       const N = evs.length, P = roster.length;
       const dm = d => { const x = new Date(d + "T12:00:00"); return x.getDate() + "/" + (x.getMonth() + 1); };
       const cameSet = evs.map(e => new Set((e.attendanceData || []).filter(a => a.status === "coming").map(a => a.playerId)));
+      // השלמות בקבוצה א׳ — 🔄 בתא של האימון שהחסירה, נספר בסה"כ של השחקנית (לא בסה"כ של האימון: היא לא הייתה שם)
+      const mkSet = evs.map(e => new Set((e.attendanceData || []).filter(a => isMakeup(a, mk)).map(a => a.playerId)));
       const colLetter = n => { let s = ""; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 
       const TH = { style: "thin", color: { argb: "FFBFBFBF" } };
@@ -2135,6 +2137,7 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       const NAME = { font: { name: "Arial", size: 11, bold: true }, fill: pfill("FFF2F2F2"), alignment: { horizontal: "right", vertical: "center" }, border: BORDER };
       const CHECK = { font: { name: "Arial", size: 11, bold: true, color: { argb: "FF006100" } }, fill: pfill("FFC6EFCE"), alignment: { horizontal: "center", vertical: "center" }, border: BORDER };
       const EMPTY = { font: { name: "Arial", size: 11 }, alignment: { horizontal: "center", vertical: "center" }, border: BORDER };
+      const MKUP = { font: { name: "Arial", size: 11, bold: true, color: { argb: "FF6D28D9" } }, fill: pfill("FFEDE4FF"), alignment: { horizontal: "center", vertical: "center" }, border: BORDER };
       const TOTAL = { font: { name: "Arial", size: 11, bold: true }, fill: pfill("FFE2EFDA"), alignment: { horizontal: "center", vertical: "center" }, border: BORDER };
       const apply = (cell, st) => Object.assign(cell, st);
 
@@ -2154,24 +2157,26 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       roster.forEach((p, pi) => {
         const rr = 3 + pi, row = ws.getRow(rr);
         apply(row.getCell(1), NAME); row.getCell(1).value = p.name;
-        evs.forEach((e, i) => { const c = row.getCell(2 + i); if (cameSet[i].has(p.id)) { c.value = "✓"; apply(c, CHECK); } else apply(c, EMPTY); });
-        const tc = row.getCell(totalCol); tc.value = { formula: `COUNTIF(${colLetter(1)}${rr}:${colLetter(N)}${rr},"✓")` }; apply(tc, TOTAL);
+        evs.forEach((e, i) => { const c = row.getCell(2 + i); if (cameSet[i].has(p.id)) { c.value = "✓"; apply(c, CHECK); } else if (mkSet[i].has(p.id)) { c.value = "🔄"; apply(c, MKUP); } else apply(c, EMPTY); });
+        const rng = `${colLetter(1)}${rr}:${colLetter(N)}${rr}`;
+        const tc = row.getCell(totalCol); tc.value = { formula: `COUNTIF(${rng},"✓")+COUNTIF(${rng},"🔄")` }; apply(tc, TOTAL);
         const pc2 = row.getCell(pctCol); pc2.value = { formula: `${colLetter(totalCol - 1)}${rr}/${N}` }; apply(pc2, TOTAL); pc2.numFmt = "0%";
       });
       const trr = 3 + P, trow = ws.getRow(trr);
       apply(trow.getCell(1), HEAD); trow.getCell(1).value = 'סה"כ נוכחות';
       for (let i = 0; i < N; i++) { const c = trow.getCell(2 + i), cl = colLetter(1 + i); c.value = { formula: `COUNTIF(${cl}3:${cl}${2 + P},"✓")` }; apply(c, TOTAL); }
       const gc = trow.getCell(totalCol); gc.value = { formula: `SUM(${colLetter(totalCol - 1)}3:${colLetter(totalCol - 1)}${2 + P})` }; apply(gc, TOTAL);
+      if (mkSet.some(x => x.size)) { const nc = ws.getRow(trr + 2).getCell(1); nc.value = "🔄 = השלימה בקבוצה א׳ (נספר בסה\"כ של השחקנית)"; nc.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF6D28D9" } }; }
       ws.getColumn(1).width = 16;
       for (let i = 0; i < N; i++) ws.getColumn(2 + i).width = 6.6;
       ws.getColumn(totalCol).width = 7; ws.getColumn(pctCol).width = 7;
 
       // גיליון 2 — סיכום
       const ws2 = wb.addWorksheet("סיכום", { views: [{ rightToLeft: true }] });
-      const summary = roster.map(p => { let t = 0, g = 0; evs.forEach((e, i) => { if (cameSet[i].has(p.id)) { e.type === "training" ? t++ : g++; } }); return { name: p.name, total: t + g, training: t, game: g }; }).sort((a, b) => b.total - a.total);
+      const summary = roster.map(p => { let t = 0, g = 0, m = 0; evs.forEach((e, i) => { if (cameSet[i].has(p.id)) { e.type === "training" ? t++ : g++; } else if (mkSet[i].has(p.id)) { t++; m++; } }); return { name: p.name, total: t + g, training: t, game: g, made: m }; }).sort((a, b) => b.total - a.total);
       const trainCount = evs.filter(e => e.type === "training").length, gameCount = N - trainCount;
       const h = ws2.getRow(1);
-      ["שחקנית", 'סה"כ מפגשים', "אחוז כללי", "מתוכם אימונים", "מתוכם משחקים"].forEach((t, i) => { const c = h.getCell(1 + i); c.value = t; apply(c, HEAD); });
+      ["שחקנית", 'סה"כ מפגשים', "אחוז כללי", "מתוכם אימונים", "מתוכם משחקים", "🔄 מזה השלמות בקבוצה א׳"].forEach((t, i) => { const c = h.getCell(1 + i); c.value = t; apply(c, HEAD); });
       summary.forEach((s, i) => {
         const rr = 2 + i, row = ws2.getRow(rr);
         apply(row.getCell(1), NAME); row.getCell(1).value = s.name;
@@ -2179,11 +2184,12 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
         const c = row.getCell(3); c.value = { formula: `B${rr}/${N}` }; apply(c, TOTAL); c.numFmt = "0%";
         const d = row.getCell(4); d.value = s.training; apply(d, TOTAL);
         const e = row.getCell(5); e.value = s.game; apply(e, TOTAL);
+        const m = row.getCell(6); m.value = s.made || ""; apply(m, s.made ? MKUP : TOTAL);
       });
       const fc = ws2.getRow(2 + summary.length + 1).getCell(1);
       fc.value = `סה"כ מפגשים: ${N}  |  אימונים: ${trainCount}  |  משחקים: ${gameCount}`;
       fc.font = { name: "Arial", size: 11, bold: true };
-      ws2.getColumn(1).width = 14; ws2.getColumn(2).width = 12; ws2.getColumn(3).width = 12; ws2.getColumn(4).width = 16; ws2.getColumn(5).width = 16;
+      ws2.getColumn(1).width = 14; ws2.getColumn(2).width = 12; ws2.getColumn(3).width = 12; ws2.getColumn(4).width = 16; ws2.getColumn(5).width = 16; ws2.getColumn(6).width = 22;
 
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
