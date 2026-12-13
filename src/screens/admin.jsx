@@ -1808,7 +1808,7 @@ function NotifCard({ notif, defaultExp, typeLabel, typeColor, onToggle, onEdit, 
           <div style={{ fontSize: 13, color: "#1e293b", lineHeight: 1.5, marginBottom: 4 }}>{notif.text}</div>
           <div style={{ fontSize: 12, fontWeight: 700, color: expired ? "#dc2626" : "#64748b", marginBottom: 10 }}>
             {notif.type === "cancel" && notif.expiresOn && !notif.expiresAt
-              ? `📅 תאריך תפוגה: ${expiryLabel(notif.expiresOn + "T23:59")}`
+              ? `📅 תאריך תפוגה: ${expiryLabel(notif.expiresOn + (notif.createdAt && new Date(notif.createdAt) >= new Date(notif.expiresOn + "T10:00") ? "T23:59" : "T10:00"))}`
               : notif.expiresAt ? `📅 תאריך תפוגה: ${expiryLabel(notif.expiresAt)}${expired ? " · פג תוקף" : ""}` : "📅 תאריך תפוגה: ללא"}
           </div>
           <div style={{ display: "flex", gap: 6 }}>

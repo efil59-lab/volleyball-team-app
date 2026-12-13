@@ -246,9 +246,15 @@ function greeting(d = new Date()) {
 }
 // ── תוקף הודעה (אפי, 29.11.26) ───────────────────────────────────────────────
 // expiresAt = "YYYY-MM-DDTHH:MM" בשעון המכשיר; אחרי הרגע הזה ההודעה לא מוצגת
-// לבנות. expiresOn הישן (ביטול — עד סוף יום האירוע) ממשיך לעבוד כמו קודם.
+// לבנות. ביטול (expiresOn = יום האירוע) יורד ב-10:00 בבוקר של אותו יום (אפי, 13.12.26),
+// חוץ מביטול שפורסם באותו יום אחרי 10:00 — הוא נשאר עד סוף היום.
 function notifExpired(n, now = new Date()) {
-  if (n.type === "cancel" && n.expiresOn && n.expiresOn < todayStr()) return true;
+  if (n.type === "cancel" && n.expiresOn) {
+    // ביטול שפורסם ביום עצמו אחרי 10:00 נשאר עד סוף היום — אחרת הוא נעלם לפני שמישהי ראתה אותו
+    const ten = new Date(n.expiresOn + "T10:00");
+    const late = n.createdAt && new Date(n.createdAt) >= ten;
+    if (late ? n.expiresOn < todayStr() : (!isNaN(ten) && ten <= now)) return true;
+  }
   if (n.expiresAt) { const t = new Date(n.expiresAt); if (!isNaN(t) && t <= now) return true; }
   return false;
 }
