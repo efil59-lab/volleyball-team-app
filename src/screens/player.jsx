@@ -10,6 +10,7 @@ import {
 } from "../lib/utils";
 import { CURRENT_TEAM, notifyPlayerActivityRemote, savePlayerDevice } from "../lib/db";
 import { compressImage, uploadProfilePhoto } from "../lib/images";
+import { makeupVisible, cameRec, isMakeup, MAKEUP_TEAM } from "../lib/makeup";
 import { AttModal, CalEventRow, Collapsible, Empty, Label, LegendEventsModal, OutcomeBadge, BottomNav, SideRail, NotifTicker, NOTIF_LOUD_FOR_ALL } from "../components/shared";
 import { useIsDesktop, SiteChrome } from "../site/Site";
 import PlayerHome from "../site/PlayerHome";
@@ -718,10 +719,13 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
                   לא "עדיין אין נתונים" אלא מדד שלא חל עליה. */}
                   {!isViewer && (() => {
                     const arch = archive || [];
+                    const mk = makeupVisible();
+                    const recOf = a => (a.attendanceData || []).find(d => d.playerId === player.id);
                     const calc = type => {
                       const evs = arch.filter(a => a.type === type);
-                      const came = evs.filter(a => (a.attendanceData || []).some(d => d.playerId === player.id && d.status === "coming")).length;
-                      return { total: evs.length, came };
+                      const came = evs.filter(a => cameRec(recOf(a), mk)).length;
+                      const made = evs.filter(a => isMakeup(recOf(a), mk)).length;
+                      return { total: evs.length, came, made };
                     };
                     const tr = calc("training"), gm = calc("game");
                     const totT = tr.total + gm.total, totC = tr.came + gm.came;
@@ -747,6 +751,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
                           ? <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "8px 0" }}>עדיין אין נתונים — הסטטיסטיקה תופיע אחרי שהמנהלת תארכב אירועים.</div>
                           : <>
                               {bar("🏋️", "אימונים", tr.came, tr.total, false)}
+                              {tr.made > 0 && <div style={{ fontSize: 12, color: "#7c3aed", fontWeight: 700, margin: "-6px 0 10px" }}>🔄 מזה {tr.made} {tr.made === 1 ? "השלמה" : "השלמות"} ב{MAKEUP_TEAM}</div>}
                               {bar("🏆", "משחקים", gm.came, gm.total, false)}
                               <div style={{ borderTop: "1px dashed #e2e8f0", paddingTop: 12 }}>{bar("✅", 'סה"כ נוכחות', totC, totT, true)}</div>
                             </>}

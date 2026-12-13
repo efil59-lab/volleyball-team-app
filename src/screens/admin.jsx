@@ -3,6 +3,7 @@ import { storage, auth } from "../firebase";
 import { ref, deleteObject, uploadBytes, getDownloadURL } from "firebase/storage";
 import { S } from "../styles/S";
 import { KEYS, DEFAULT_TEAM, SUPER_ADMIN_EMAIL } from "../lib/constants";
+import { makeupVisible, cameRec, isMakeup, MAKEUP_TEAM } from "../lib/makeup";
 import { splitLink } from "../components/NotifLink";
 // הודעה + פוש חד-פעמי: עד שאפי מאשר, רק אפי רואה את האפשרות (29.11.26)
 const NOTIF_PUSH_FOR_ALL = true; // פתוח למירי מ-29.11.26 (אפי אישר)
@@ -1945,8 +1946,10 @@ function AttendanceMatrix({ archive, players, upd, pc, sc }) {
   // משנה את סדר השורות בכל תיקון, והשורה בורחת מתחת לסמן באמצע העבודה.
   // הדירוג לפי אחוזים נמצא בלשונית "סטטיסטיקה", שם הוא לא מתנגש בעריכה.
   const roster = rosterOf(players);
+  const mk = makeupVisible();
+  const recOf = (ev, pid) => (ev.attendanceData || []).find(a => String(a.playerId) === String(pid));
   const rows = roster.map(p => {
-    const came = evs.filter(ev => statusOf(ev, p.id) === "coming").length;
+    const came = evs.filter(ev => cameRec(recOf(ev, p.id), mk)).length;
     return { ...p, came, pct: evs.length ? Math.round((came / evs.length) * 100) : 0 };
   });
 
@@ -2011,10 +2014,12 @@ function AttendanceMatrix({ archive, players, upd, pc, sc }) {
                       <td key={ev.id}>
                         <button
                           className={"st-mx-cell " + (s === "coming" ? "st-ok" : s === "notcoming" ? "st-no" : "st-w")}
+                          style={isMakeup(recOf(ev, p.id), mk) ? { background: "#f3e8ff", color: "#7c3aed" } : undefined}
+                          title={isMakeup(recOf(ev, p.id), mk) ? `השלימה ב${MAKEUP_TEAM} · ${formatShort(recOf(ev, p.id).makeup.date)} (משנים בלשונית סטטיסטיקה)` : undefined}
                           onClick={() => cycle(ev, p)}
                           disabled={busy !== null}
                           aria-label={`${p.name}, ${formatShort(ev.date)}, ${s === "coming" ? "הגיעה" : s === "notcoming" ? "לא הגיעה" : "לא ענתה"}`}
-                        >{busy === key ? "…" : s === "coming" ? "✓" : s === "notcoming" ? "✗" : "–"}</button>
+                        >{busy === key ? "…" : s === "coming" ? "✓" : isMakeup(recOf(ev, p.id), mk) ? "🔄" : s === "notcoming" ? "✗" : "–"}</button>
                       </td>
                     );
                   })}
@@ -2047,6 +2052,36 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
   const isDesk = useIsDesktop();
   const [view, setView] = useState("stats"); // "stats" | "table"
   const [exporting, setExporting] = useState(false);
+  // השלמה בקבוצה א׳ — ראה lib/makeup.js
+  const mk = makeupVisible();
+  const [mkDlg, setMkDlg] = useState(null); // { ev, p, rec }
+  const [mkDate, setMkDate] = useState("");
+  const [mkBusy, setMkBusy] = useState(false);
+  function openMk(ev, p, rec) { setMkDlg({ ev, p, rec }); setMkDate(rec?.makeup?.date || todayStr()); }
+  async function writeMk(makeup) {
+    if (!mkDlg || mkBusy) return;
+    const { ev, p } = mkDlg;
+    setMkBusy(true);
+    try {
+      const data = (ev.attendanceData || []).map(a => {
+        if (String(a.playerId) !== String(p.id)) return a;
+        const { makeup: _m, ...rest } = a;
+        return makeup ? { ...rest, makeup } : rest;
+      });
+      await upd.archive(archive.map(a => a.id === ev.id ? { ...a, attendanceData: data, editedAt: new Date().toISOString() } : a));
+      setMkDlg(null);
+      notify && notify(makeup ? "🔄 ההשלמה נשמרה" : "ההשלמה בוטלה");
+    } finally { setMkBusy(false); }
+  }
+  function saveMk() {
+    if (!mkDate) return;
+    writeMk({ date: mkDate, team: MAKEUP_TEAM, by: (auth.currentUser && auth.currentUser.email) || "מנהל/ת", at: new Date().toISOString() });
+  }
+  function cancelMk() {
+    const name = mkDlg?.p?.name || "";
+    const run = () => writeMk(null);
+    askConfirm ? askConfirm(`לבטל את ההשלמה של ${name}? האימון יחזור להיספר כ"לא הגיעה".`, run) : run();
+  }
   // מיון הטבלה בדסקטופ. ברירת המחדל זהה לכרטיסים במובייל — אחוז הגעה יורד —
   // כך שהמעבר בין המכשירים לא מפתיע. לחיצה חוזרת על אותה כותרת הופכת כיוון.
   const [sortKey, setSortKey] = useState("pct");
@@ -2059,8 +2094,10 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
   const total = archive.length;
   const roster = rosterOf(players);
   const stats = roster.map(p => {
-    const attended = archive.filter(ev => ev.attendanceData?.find(a => a.playerId === p.id && a.status === "coming")).length;
-    return { ...p, ...(playerProfiles[p.id]||{}), attended, pct: total > 0 ? Math.round((attended / total) * 100) : 0 };
+    const recOf = ev => ev.attendanceData?.find(a => a.playerId === p.id);
+    const attended = archive.filter(ev => cameRec(recOf(ev), mk)).length;
+    const made = archive.filter(ev => isMakeup(recOf(ev), mk)).length;
+    return { ...p, ...(playerProfiles[p.id]||{}), attended, made, pct: total > 0 ? Math.round((attended / total) * 100) : 0 };
   }).sort((a, b) => b.pct - a.pct);
   const avg = stats.length ? Math.round(stats.reduce((s, p) => s + p.pct, 0) / stats.length) : 0;
   // שובר-שוויון קבוע לפי שם: בלעדיו שחקניות עם אותו אחוז מחליפות מקום בכל
@@ -2265,6 +2302,43 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       )}
 
       {/* Table view */}
+      {view === "table" && mk && archive.length > 0 && (
+        <div style={{ background: "#f3e8ff", color: "#6d28d9", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
+          🔄 לחיצה על ❌ באימון = השלמה ב{MAKEUP_TEAM}. בטסט — רק אתה רואה את זה.
+        </div>
+      )}
+      {mkDlg && (() => {
+        const has = !!mkDlg.rec?.makeup;
+        return (
+          <div onClick={() => !mkBusy && setMkDlg(null)} role="dialog" aria-label="השלמת אימון"
+            style={{ position: "fixed", inset: 0, zIndex: 850, background: "rgba(8,10,30,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <div onClick={e => e.stopPropagation()} dir="rtl"
+              style={{ background: "white", width: "100%", maxWidth: 460, borderRadius: "20px 20px 0 0", padding: "18px 16px calc(18px + env(safe-area-inset-bottom, 0px))", boxShadow: "0 -8px 30px rgba(0,0,0,0.2)" }}>
+              <div style={{ fontSize: 17, fontWeight: 800, color: "#1e293b", marginBottom: 4 }}>
+                🔄 {has ? `${mkDlg.p.name} השלימה ב${mkDlg.rec.makeup.team || MAKEUP_TEAM}` : `השלמה ב${MAKEUP_TEAM}`}
+              </div>
+              <div style={{ fontSize: 14, color: "#64748b", marginBottom: 14 }}>
+                {has
+                  ? `את האימון של ${formatShort(mkDlg.ev.date)}, ב-${formatShort(mkDlg.rec.makeup.date)}.`
+                  : `${mkDlg.p.name} לא הגיעה לאימון ${formatShort(mkDlg.ev.date)}. השלימה ב${MAKEUP_TEAM}?`}
+              </div>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#475569", marginBottom: 6 }}>מתי התאמנה ב{MAKEUP_TEAM}</label>
+              <input type="date" value={mkDate} onChange={e => setMkDate(e.target.value)}
+                style={{ width: "100%", padding: "11px 12px", fontSize: 16, border: "1.5px solid #e2e8f0", borderRadius: 12, marginBottom: 14, fontFamily: "inherit" }} />
+              <button onClick={saveMk} disabled={mkBusy || !mkDate}
+                style={{ width: "100%", padding: 13, background: "#7c3aed", color: "white", border: "none", borderRadius: 12, fontSize: 15, fontWeight: 800, cursor: "pointer", opacity: mkBusy ? 0.6 : 1 }}>
+                {mkBusy ? "שומר…" : has ? "🔄 עדכן תאריך" : "🔄 שמור השלמה"}
+              </button>
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                {has && <button onClick={cancelMk} disabled={mkBusy}
+                  style={{ flex: 1, padding: 11, background: "#fef2f2", color: "#ef4444", border: "none", borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>בטל השלמה</button>}
+                <button onClick={() => setMkDlg(null)} disabled={mkBusy}
+                  style={{ flex: 1, padding: 11, background: "#f1f5f9", color: "#475569", border: "none", borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>סגור</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {view === "table" && (
         archive.length === 0
           ? <Empty icon="📁" text="אין אירועים בארכיון עדיין" />
@@ -2302,10 +2376,14 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
                         {archive.map(ev => {
                           const rec = ev.attendanceData?.find(a => a.playerId === p.id);
                           const came = rec?.status === "coming";
-                          const notCame = rec?.status === "notcoming";
+                          const made = isMakeup(rec, mk);
+                          const notCame = rec?.status === "notcoming" && !made;
+                          const tap = mk && ev.type === "training" && rec?.status === "notcoming";
                           return (
-                            <td key={ev.id} style={{ textAlign: "center", padding: "7px 4px", background: came ? "#f0fdf4" : notCame ? "#fef2f2" : "transparent" }}>
-                              <span style={{ fontSize: 15 }}>{came ? "✅" : notCame ? "❌" : <span style={{ color: "#cbd5e1", fontSize: 16 }}>—</span>}</span>
+                            <td key={ev.id} onClick={tap ? () => openMk(ev, p, rec) : undefined}
+                              title={made ? `השלימה ב${rec.makeup.team || MAKEUP_TEAM} · ${formatShort(rec.makeup.date)}` : undefined}
+                              style={{ textAlign: "center", padding: "7px 4px", cursor: tap ? "pointer" : "default", background: came ? "#f0fdf4" : made ? "#f3e8ff" : notCame ? "#fef2f2" : "transparent" }}>
+                              <span style={{ fontSize: 15 }}>{came ? "✅" : made ? "🔄" : notCame ? "❌" : <span style={{ color: "#cbd5e1", fontSize: 16 }}>—</span>}</span>
                               {rec?.adminEdit && <span title="תוקן על ידי המנהלת" style={{ fontSize: 9, marginRight: 1, verticalAlign: "top" }}>✏️</span>}
                             </td>
                           );
@@ -2313,6 +2391,7 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
                         {/* Row totals */}
                         <td style={{ textAlign: "center", fontWeight: 800, color: pc, background: `${pc}08`, padding: "7px 8px", fontSize: 13 }}>
                           {p.attended}
+                          {p.made > 0 && <div style={{ fontSize: 10, color: "#7c3aed", fontWeight: 800, whiteSpace: "nowrap" }}>🔄 {p.made}</div>}
                         </td>
                         <td style={{ textAlign: "center", fontWeight: 800, padding: "7px 8px", fontSize: 13, color: p.pct >= 80 ? "#22c55e" : p.pct >= 50 ? "#f59e0b" : "#ef4444", background: p.pct >= 80 ? "#f0fdf4" : p.pct >= 50 ? "#fffbeb" : "#fef2f2" }}>
                           {p.pct}%
