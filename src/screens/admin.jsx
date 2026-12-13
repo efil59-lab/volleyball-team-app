@@ -2057,7 +2057,8 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
   const [mkDlg, setMkDlg] = useState(null); // { ev, p, rec }
   const [mkDate, setMkDate] = useState("");
   const [mkBusy, setMkBusy] = useState(false);
-  function openMk(ev, p, rec) { setMkDlg({ ev, p, rec }); setMkDate(rec?.makeup?.date || todayStr()); }
+  const [mkList, setMkList] = useState(null); // השחקנית שרשימת ההחסרות שלה פתוחה
+  function openMk(ev, p, rec) { setMkList(null); setMkDlg({ ev, p, rec }); setMkDate(rec?.makeup?.date || todayStr()); }
   async function writeMk(makeup) {
     if (!mkDlg || mkBusy) return;
     const { ev, p } = mkDlg;
@@ -2304,9 +2305,40 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       {/* Table view */}
       {view === "table" && mk && archive.length > 0 && (
         <div style={{ background: "#f3e8ff", color: "#6d28d9", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
-          🔄 לחיצה על ❌ באימון = השלמה ב{MAKEUP_TEAM}. בטסט — רק אתה רואה את זה.
+          🔄 השלמה ב{MAKEUP_TEAM}: לחיצה על שם שחקנית מראה את כל האימונים שהחסירה, או לחיצה על ❌ בטבלה. בטסט — רק אתה רואה את זה.
         </div>
       )}
+      {mkList && (() => {
+        const p = mkList;
+        const missed = archive
+          .filter(ev => ev.type === "training" && ev.attendanceData?.find(a => a.playerId === p.id)?.status === "notcoming")
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        return (
+          <div onClick={() => setMkList(null)} role="dialog" aria-label="אימונים שהחסירה"
+            style={{ position: "fixed", inset: 0, zIndex: 850, background: "rgba(8,10,30,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <div onClick={e => e.stopPropagation()} dir="rtl"
+              style={{ background: "white", width: "100%", maxWidth: 460, maxHeight: "80vh", overflowY: "auto", borderRadius: "20px 20px 0 0", padding: "18px 16px calc(18px + env(safe-area-inset-bottom, 0px))", boxShadow: "0 -8px 30px rgba(0,0,0,0.2)" }}>
+              <div style={{ fontSize: 17, fontWeight: 800, color: "#1e293b", marginBottom: 4 }}>האימונים ש{p.name} החסירה</div>
+              <div style={{ fontSize: 13, color: "#64748b", marginBottom: 12 }}>
+                {missed.length ? `לחיצה על אימון = השלמה ב${MAKEUP_TEAM}` : "לא החסירה אף אימון 🎉"}
+              </div>
+              {missed.map(ev => {
+                const rec = ev.attendanceData.find(a => a.playerId === p.id);
+                const made = !!rec.makeup;
+                return (
+                  <button key={ev.id} onClick={() => openMk(ev, p, rec)}
+                    style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "12px", marginBottom: 6, borderRadius: 12, border: "1.5px solid " + (made ? "#c4b5fd" : "#fecaca"), background: made ? "#f3e8ff" : "#fef2f2", fontSize: 14, fontWeight: 700, color: "#1e293b", cursor: "pointer", fontFamily: "inherit", textAlign: "right" }}>
+                    <span>🏋️ {formatDate(ev.date)}</span>
+                    <span style={{ color: made ? "#7c3aed" : "#ef4444", fontSize: 13 }}>{made ? `🔄 השלימה ${formatShort(rec.makeup.date)}` : "❌ לא הגיעה"}</span>
+                  </button>
+                );
+              })}
+              <button onClick={() => setMkList(null)}
+                style={{ width: "100%", marginTop: 6, padding: 11, background: "#f1f5f9", color: "#475569", border: "none", borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>סגור</button>
+            </div>
+          </div>
+        );
+      })()}
       {mkDlg && (() => {
         const has = !!mkDlg.rec?.makeup;
         return (
@@ -2344,7 +2376,8 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
           ? <Empty icon="📁" text="אין אירועים בארכיון עדיין" />
           : (
             <div style={{ background: "white", borderRadius: 16, overflow: "hidden", boxShadow: "0 4px 16px rgba(26,35,126,0.12)", border: `2px solid ${pc}20` }}>
-              <div style={{ overflowX: "auto" }}>
+              {/* data-noswipe: בלעדיו החלקה הצידה על הטבלה מעבירה לשונית במקום לגלול (אפי, 13.12.26) */}
+              <div data-noswipe style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
                 <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12, direction: "rtl" }}>
                   <thead>
                     {/* Header row - dates */}
@@ -2370,7 +2403,8 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
                     {/* Player rows - sorted by attendance */}
                     {stats.map((p, ri) => (
                       <tr key={p.id} style={{ background: ri % 2 === 0 ? "white" : "#f8fafc" }}>
-                        <td style={{ padding: "9px 12px", fontWeight: 700, whiteSpace: "nowrap", position: "sticky", right: 0, background: ri % 2 === 0 ? "white" : "#f8fafc", borderLeft: `2px solid ${pc}20`, fontSize: 13, color: "#1e293b" }}>
+                        <td onClick={mk ? () => setMkList(p) : undefined}
+                          style={{ padding: "9px 12px", fontWeight: 700, whiteSpace: "nowrap", position: "sticky", right: 0, background: ri % 2 === 0 ? "white" : "#f8fafc", borderLeft: `2px solid ${pc}20`, fontSize: 13, color: mk ? "#6d28d9" : "#1e293b", cursor: mk ? "pointer" : "default", textDecoration: mk ? "underline dotted" : "none" }}>
                           {p.name}
                         </td>
                         {archive.map(ev => {
