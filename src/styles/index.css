@@ -172,3 +172,11 @@ textarea {
 }
 .vb-pane.vb-incoming[data-dir="1"] { transform: translate3d(-100%, 0, 0); }
 .vb-pane.vb-incoming[data-dir="-1"] { transform: translate3d(100%, 0, 0); }
+
+/* אייפון מגדיל את המסך לבד כשנוגעים בשדה כתיבה שהאותיות שלו קטנות מ-16px, ולא
+   מחזיר אותו — פאנל הניהול נשאר מוגדל ו"זז מצד לצד" (מירי, 13.12.26). חלק
+   מהשדות מוגדרים inline ב-13–15px, ולכן !important. רק באייפון/אייפד
+   (-webkit-touch-callout קיים רק שם) — באנדרואיד ובמחשב שום דבר לא משתנה. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
+}
