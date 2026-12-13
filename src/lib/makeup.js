@@ -7,7 +7,7 @@
 import { auth } from "../firebase";
 import { SUPER_ADMIN_EMAIL } from "./constants";
 
-export const MAKEUP_LIVE = false;
+export const MAKEUP_LIVE = true; // פתוח לכולם מ-13.12.26 (אפי)
 export const MAKEUP_TEAM = "קבוצה א׳";
 
 export function makeupVisible() {

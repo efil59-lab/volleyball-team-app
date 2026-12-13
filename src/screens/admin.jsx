@@ -2305,7 +2305,7 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
       {/* Table view */}
       {view === "table" && mk && archive.length > 0 && (
         <div style={{ background: "#f3e8ff", color: "#6d28d9", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
-          🔄 השלמה ב{MAKEUP_TEAM}: לחיצה על שם שחקנית מראה את כל האימונים שהחסירה, או לחיצה על ❌ בטבלה. בטסט — רק אתה רואה את זה.
+          🔄 השלמה ב{MAKEUP_TEAM}: לחיצה על שם שחקנית מראה את כל האימונים שהחסירה, או לחיצה על ❌ בטבלה.
         </div>
       )}
       {mkList && (() => {
