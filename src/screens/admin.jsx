@@ -4,6 +4,7 @@ import { ref, deleteObject, uploadBytes, getDownloadURL } from "firebase/storage
 import { S } from "../styles/S";
 import { KEYS, DEFAULT_TEAM, SUPER_ADMIN_EMAIL } from "../lib/constants";
 import { makeupVisible, cameRec, isMakeup, MAKEUP_TEAM } from "../lib/makeup";
+import { useBack } from "../lib/back";
 import { splitLink } from "../components/NotifLink";
 // הודעה + פוש חד-פעמי: עד שאפי מאשר, רק אפי רואה את האפשרות (29.11.26)
 const NOTIF_PUSH_FOR_ALL = true; // פתוח למירי מ-29.11.26 (אפי אישר)
@@ -219,6 +220,8 @@ function AdminPanel(props) {
   // המטריצה אינה בניווט התחתון. אם המסך הצטמצם בזמן שהיא פתוחה, נשארת לשונית
   // בלי כפתור שמוביל אליה — מחזירים לסטטיסטיקה, שהיא המקבילה הניידת שלה.
   useEffect(() => { if (!isDesk && tab === "matrix") setTab("archive"); }, [isDesk, tab]);
+  // "חזור" בלשונית אחרת מחזיר קודם ללשונית הנוכחות, ורק אחריה יוצא מהפאנל
+  useBack(tab !== "attendance", () => setTab("attendance"));
   // קרוסלת הלשוניות (טלפון בלבד) — ראה lib/useTabCarousel. מעל ה-early return.
   const isPhone = usePhoneLayout() && !isDesk;
   const car = useTabCarousel({ enabled: isPhone, tab, setTab, tabs: ADMIN_SWIPE_TABS });

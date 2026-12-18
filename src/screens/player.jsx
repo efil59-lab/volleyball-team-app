@@ -11,6 +11,7 @@ import {
 import { CURRENT_TEAM, notifyPlayerActivityRemote, savePlayerDevice } from "../lib/db";
 import { compressImage, uploadProfilePhoto } from "../lib/images";
 import { makeupVisible, cameRec, isMakeup, MAKEUP_TEAM } from "../lib/makeup";
+import { useBack } from "../lib/back";
 import { AttModal, CalEventRow, Collapsible, Empty, Label, LegendEventsModal, OutcomeBadge, BottomNav, SideRail, NotifTicker, NOTIF_LOUD_FOR_ALL } from "../components/shared";
 import { useIsDesktop, SiteChrome } from "../site/Site";
 import PlayerHome from "../site/PlayerHome";
@@ -83,6 +84,8 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
     catch { return null; }
   });
   const [tab, setTab] = useState(openTab || "event");
+  // "חזור" בלשונית אחרת מחזיר ללשונית הראשית, ורק אחריה למסך הקודם
+  useBack(tab !== "event", () => setTab("event"));
   // בדסקטופ ברירת המחדל היא עמוד הבית הרציף, לא לשונית. הלשוניות נשארות
   // מסכי העומק (לוח מלא, תוצאות, צ'אט, גלריה) ונפתחות מתוכו.
   const [deskHome, setDeskHome] = useState(!openTab);

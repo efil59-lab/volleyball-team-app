@@ -24,6 +24,7 @@ import { PlayerScreen } from "./screens/player";
 import { AdminPanel } from "./screens/admin";
 import { HelpScreen, AboutScreen } from "./screens/info";
 import { LegalScreen } from "./screens/legal";
+import { useBack } from "./lib/back";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN APP
@@ -461,6 +462,17 @@ export default function App() {
   const trialExpired = teamPlan === "trial" && teamMeta?.trialEndsAt && new Date(teamMeta.trialEndsAt).getTime() < Date.now();
   const isTeamAdmin = !!(authUser && !authUser.isAnonymous && teamMeta && (teamMeta.adminUids || []).includes(authUser.uid));
   const lockedForPlayers = (teamStatus === "pending" || trialExpired) && !isTeamAdmin;
+
+  // "חזור" של הטלפון: כל מסך חוזר למקום שכפתור החזרה שלו מוביל אליו. מהמסך
+  // הראשי (home / landing) "חזור" יוצא מהאפליקציה כרגיל. לפני כל early return.
+  const homeOrLanding = TEAM_FROM_URL ? "home" : "landing";
+  const backTo = {
+    player: "home", onboard: "home", "admin-login": "home", help: "home", about: "home",
+    admin: adminFromPlayer ? "player" : "home", superAdmin: "home", "pending-request": "home",
+    privacy: homeOrLanding, terms: homeOrLanding, purchase: homeOrLanding, "not-registered": homeOrLanding,
+  }[screen];
+  useBack(!!backTo, () => { if (backTo) setScreen(backTo); });
+  useBack(gamesOpen, () => setGamesOpen(false));
 
   if (screen === "splash" && !showInstall && !showWhatsNew) return <Splash pc={pc} sc={sc} />;
   if (screen === "superAdmin") return <SuperAdminScreen pc={pc} sc={sc} authUser={authUser} onGoogle={handleGoogleLogin} onBack={() => setScreen("home")} />;
