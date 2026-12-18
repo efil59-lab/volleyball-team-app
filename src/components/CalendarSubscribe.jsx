@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBack } from "../lib/back";
 import { calendarLinkRemote } from "../lib/db";
 
 // ── "לוח הקבוצה ביומן שלי" ───────────────────────────────────────────
@@ -11,6 +12,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 
 export default function CalendarSubscribe({ pc }) {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   const [link, setLink] = useState(null);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);

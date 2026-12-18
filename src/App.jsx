@@ -472,7 +472,6 @@ export default function App() {
     privacy: homeOrLanding, terms: homeOrLanding, purchase: homeOrLanding, "not-registered": homeOrLanding,
   }[screen];
   useBack(!!backTo, () => { if (backTo) setScreen(backTo); });
-  useBack(gamesOpen, () => setGamesOpen(false));
 
   if (screen === "splash" && !showInstall && !showWhatsNew) return <Splash pc={pc} sc={sc} />;
   if (screen === "superAdmin") return <SuperAdminScreen pc={pc} sc={sc} authUser={authUser} onGoogle={handleGoogleLogin} onBack={() => setScreen("home")} />;

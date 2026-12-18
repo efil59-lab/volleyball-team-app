@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBack } from "../lib/back";
 import { sendFeedbackRemote } from "../lib/db";
 
 // ── משוב ─────────────────────────────────────────────────────────────────────
@@ -7,6 +8,7 @@ import { sendFeedbackRemote } from "../lib/db";
 // הוא לא מתפרסם באפליקציה, והמנהלת של הקבוצה לא רואה אותו.
 export default function FeedbackBox({ pc, sc, card }) {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   const [rating, setRating] = useState(0);
   const [text, setText] = useState("");
   const [name, setName] = useState("");

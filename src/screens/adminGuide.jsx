@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useBack } from "../lib/back";
 import { GUIDE_SECTIONS, GUIDE_FAQ, GUIDE_INTRO, GUIDE_UPDATED } from "../content/adminGuide";
 
 // ── המדריך למנהלת — שכבת-על מסך-מלא, נפתחת מלשונית ההגדרות ────────────────────
 // התוכן מגיע מ-content/adminGuide.js (מקור אמת משותף עם ה-PDF).
 export default function AdminGuide({ pc, sc, onClose }) {
+  useBack(true, onClose);
   const [openFaq, setOpenFaq] = useState(null);
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1f5f9", zIndex: 960, overflowY: "auto", direction: "rtl" }}>

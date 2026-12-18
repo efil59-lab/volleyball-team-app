@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBack } from "../lib/back";
 import {
   TOURNAMENTS, activeTournament, tournamentPhase, daysToStart, resultOf, standings, groupDone,
   ourPlace, describeGame, ourScore, ourGames, nextOurGame, dayLabel, isoLocal,
@@ -252,6 +253,7 @@ export function TournamentOurGames({ t, state, now = new Date(), onOpen }) {
 // יום. td מגיע מ-tournamentDay() ב-lib/tournament.
 export function TourDayRows({ td }) {
   const [big, setBig] = useState(false);
+  useBack(big, () => setBig(false));
   if (!td) return null;
   return (
     <div style={{ borderRadius: 12, overflow: "hidden", marginBottom: 8, border: "1px solid #fbcfe8" }}>

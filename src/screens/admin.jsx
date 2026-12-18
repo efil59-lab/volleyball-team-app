@@ -31,6 +31,7 @@ import { nextGameOf } from "../components/NextGameStrip";
 // ── ADMIN GALLERY (מחיקה גורפת למנהל) ─────────────────────────────────────────
 function AdminGallery({ gallery, upd, pc, sc, askConfirm }) {
   const [selected, setSelected] = useState(null);
+  useBack(!!selected, () => setSelected(null));
   async function deletePhoto(item) {
     try { if (item.storagePath) await deleteObject(ref(storage, item.storagePath)); }
     catch (err) { console.error("שגיאה במחיקת קובץ מ-Storage:", err); }
@@ -233,6 +234,7 @@ function AdminPanel(props) {
   const trialDaysLeft = isTrial && trialEnd ? Math.max(0, Math.ceil((trialEnd - Date.now()) / 86400000)) : null;
   const trialExpired = !!(isTrial && trialEnd && trialEnd < Date.now());
   const [showPayment, setShowPayment] = useState(trialExpired); // פג — נפתח מיד
+  useBack(showPayment, () => setShowPayment(false));
   // אשף הקמה למנהלת חדשה: קבוצה שאינה הבינלאומי, טרם הושלם onboarding, ואין עדיין שחקניות.
   // אשף הקמה למנהלת חדשה: מותנה אך ורק בדגל onboardingDone (יציב — לא תלוי במספר שחקניות).
   // הבינלאומי מוחרגת (היא ותיקה ואין לה את הדגל). מנהלת שטרם השלימה רואה אשף; שהשלימה — לא.
@@ -773,6 +775,7 @@ function AdminEvents({ events, settings, attendance, archive, notifications, pla
   }
 
   const [archiveDialog, setArchiveDialog] = useState(null); // האירוע שממתין לאישור ארכוב
+  useBack(!!archiveDialog, () => setArchiveDialog(null));
 
   async function lockToArchive(ev, attMap) {
     const att = attMap || attendance;
@@ -878,8 +881,10 @@ function AdminEvents({ events, settings, attendance, archive, notifications, pla
 
   // ── ביטול אימון/משחק ──
   const [cancelDialog, setCancelDialog] = useState(null); // האירוע שממתין לאישור ביטול
+  useBack(!!cancelDialog, () => setCancelDialog(null));
   const [cancelNote, setCancelNote] = useState("");
   const [waShare, setWaShare] = useState(null); // טקסט הביטול לשיתוף בוואטסאפ
+  useBack(!!waShare, () => setWaShare(null));
   const [waCopied, setWaCopied] = useState(false);
 
   const cancelText = (ev, note) => `❌ בוטל: ${ev.type === "training" ? "אימון" : "משחק"} · ${formatDate(ev.date)} · ${ev.time}${note && note.trim() ? `\n${note.trim()}` : ""}`;
@@ -1648,6 +1653,7 @@ function AdminNotifications({ notifications, players, playerProfiles, events, se
   const [type, setType] = useState("general");
   const [text, setText] = useState("");
   const [showWAConfirm, setShowWAConfirm] = useState(null);
+  useBack(!!showWAConfirm, () => setShowWAConfirm(null));
   const [copied, setCopied] = useState(false);
   // שלב הניסיון (אפי, 29.11.26): רק אפי רואה את שתי התיבות; הודעת ניסיון מוצגת
   // רק לחשבון הבדיקה, והפוש נשלח רק אליו. NOTIF_PUSH_FOR_ALL פותח למירי.
@@ -2061,6 +2067,8 @@ function ArchiveStats({ archive, players, playerProfiles, upd, askConfirm, pc, s
   const [mkDate, setMkDate] = useState("");
   const [mkBusy, setMkBusy] = useState(false);
   const [mkList, setMkList] = useState(null); // השחקנית שרשימת ההחסרות שלה פתוחה
+  useBack(!!mkList, () => setMkList(null));
+  useBack(!!mkDlg, () => { if (!mkBusy) setMkDlg(null); });
   function openMk(ev, p, rec) { setMkList(null); setMkDlg({ ev, p, rec }); setMkDate(rec?.makeup?.date || todayStr()); }
   async function writeMk(makeup) {
     if (!mkDlg || mkBusy) return;

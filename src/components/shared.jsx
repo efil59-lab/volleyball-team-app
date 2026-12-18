@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
+import { useBack } from "../lib/back";
 import { S } from "../styles/S";
 import { formatDate, formatShort, todayStr, monthDay, birthdayLabel, eventPhase } from "../lib/utils";
 import { splitLink, openLink, LinkViewer } from "./NotifLink";
 
 // ── CONFIRM DIALOG ────────────────────────────────────────────────────────────
 function Confirm({ msg, onOk, onCancel, icon, okLabel, tone }) {
+  useBack(true, () => (onCancel || onOk)());
   const notice = !onCancel; // אין ביטול = התראת-יידוע (כפתור אחד) במקום אישור פעולה
   const accent = tone === "warn" ? "#f59e0b" : (notice ? "#1a237e" : "#ef4444");
   return (
@@ -23,6 +25,7 @@ function Confirm({ msg, onOk, onCancel, icon, okLabel, tone }) {
 
 // ── ATTENDANCE MODAL ──────────────────────────────────────────────────────────
 function AttModal({ title, list, players, attendance, eventId, onClose, pc, sc }) {
+  useBack(true, onClose);
   // לחיצה על ריבוע אחר (מגיעות / לא מגיעות / טרם ענו) כשהרשימה פתוחה מחליפה
   // ישר את הרשימה, במקום רק לסגור אותה ולחייב לחיצה שנייה (אפי, 22.11.26)
   const onOverlay = (e) => {
@@ -225,6 +228,7 @@ function CalEventRow({ ev, players = [], pc, bg = "white", dateLabel }) {
 // מסך "כל האירועים מסוג X" — נפתח בלחיצה על פריט במקרא הלוח. משותף למנהל ולשחקנית.
 // kind: "training" | "game" | "birthday" | "cancelled". משחקים נשלפים מהפתוחים + הארכיון (כולל תוצאה).
 function LegendEventsModal({ kind, events, archive, players, playerProfiles, pc, onClose }) {
+  useBack(true, onClose);
   const meta = ({
     training:  { icon: "🏋️", label: "אימונים" },
     game:      { icon: "🏆", label: "משחקים" },
@@ -344,6 +348,7 @@ function Collapsible({ title, count, defaultOpen = false, accent = "#1e293b", ch
 // כשטאב מתוך "עוד" פעיל — המשבצת האחרונה מציגה אותו (אייקון+שם) במקום "עוד".
 function BottomNav({ items, moreItems = [], active, onChange, pc }) {
   const [moreOpen, setMoreOpen] = useState(false);
+  useBack(moreOpen, () => setMoreOpen(false));
   const activeMoreItem = moreItems.find(m => m.key === active) || null;
 
   function Slot({ icon, label, isActive, badge, onClick }) {

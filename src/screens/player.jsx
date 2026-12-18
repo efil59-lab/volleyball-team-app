@@ -94,11 +94,13 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
   const [noteInput, setNoteInput] = useState("");
   const [showNoteFor, setShowNoteFor] = useState(null);
   const [editProfile, setEditProfile] = useState(false);
+  useBack(editProfile, () => setEditProfile(false));
   const [editPhone, setEditPhone] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editWhatsapp, setEditWhatsapp] = useState("");
   const [editBirthday, setEditBirthday] = useState("");
   const [entryPopups, setEntryPopups] = useState([]); // birthday + applause greetings shown once on entry
+  useBack(entryPopups.length > 0, () => dismissTopPopup());
   // קונפטי: מלא כשזה יום ההולדת שלה או כשהיא מגלה שבירכו אותה, ופרץ קצר
   // כאישור אחרי ששלחה ברכה. נשלט מכאן ולא מתוך הפופאפ עצמו, כי הפרץ צריך
   // לשרוד את סגירת הפופאפ ששלח אותו. מוצהר לפני האפקטים שמשתמשים בו.
@@ -106,6 +108,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
   const confettiColors = [pc, sc, "#ffffff", sc, pc];
   const galleryRef = useRef();
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+  useBack(!!selectedPhoto, () => setSelectedPhoto(null));
   const [galleryUploading, setGalleryUploading] = useState(false); // מצב טעינה לכפתור ההעלאה
   const [galleryMsg, setGalleryMsg] = useState(""); // הודעת שגיאה/הגבלה לשחקנית
   const photoRef = useRef();

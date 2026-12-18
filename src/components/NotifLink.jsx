@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBack } from "../lib/back";
 
 // ── קישור בתוך הודעה של המנהלת ───────────────────────────────────────────────
 // אפי, 9.11.26: מירי מפרסמת הודעה עם קישור (למשל לוח משחקי הליגה). הכתובת
@@ -24,6 +25,7 @@ export function openLink(url, setViewer) {
 }
 
 export function LinkViewer({ url, onClose }) {
+  useBack(!!url, onClose);
   if (!url) return null;
   return (
     <div onClick={onClose} role="dialog" aria-label="תצוגת תמונה"

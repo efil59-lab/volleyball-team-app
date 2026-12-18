@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useBack } from "../lib/back";
 import { todayStr, formatShort } from "../lib/utils";
 import { OutcomeBadge } from "./shared";
 import { hallOf, wazeUrl } from "../lib/halls";
@@ -24,6 +25,7 @@ const DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
 // חלון קטן של אולם: כתובת, הערת הגעה וניווט בוויז (אפי, 22.11.26)
 function HallSheet({ h, onClose }) {
+  useBack(true, onClose);
   return (
     <div onClick={onClose} role="dialog" aria-label={h.name} className="vb-sheet-ov"
       style={{ position: "fixed", inset: 0, zIndex: 1300, background: "rgba(8,10,30,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
@@ -42,6 +44,7 @@ function HallSheet({ h, onClose }) {
 }
 
 export function GamesSheet({ events, archive, newIds, onClose, halls }) {
+  useBack(true, onClose);
   const [hall, setHall] = useState(null);
   const t = todayStr();
   const seen = new Set();
@@ -145,6 +148,7 @@ function WhoList({ title, color, names }) {
 }
 
 function RsvpSheet({ g, status, who, onPick, onClose }) {
+  useBack(true, onClose);
   const big = (c, on) => ({ flex: 1, padding: "14px 8px", borderRadius: 14, fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", border: on ? `2px solid ${c}` : "1px solid #e2e8f0", background: on ? c : "white", color: on ? "white" : c });
   return (
     <div onClick={onClose} role="dialog" aria-label="אישור הגעה למשחק" className="vb-sheet-ov"
