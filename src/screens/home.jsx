@@ -15,6 +15,8 @@ import ThemeToggle from "../components/ThemeToggle";
 import AppPromo from "../components/AppPromo";
 import NextGameStrip, { nextGameOf, withoutLeagueLink } from "../components/NextGameStrip";
 import { HALLS_FOR_ALL } from "../lib/halls";
+import { liveViewVisible, liveActive } from "../lib/live";
+import { LiveBanner, LiveSheet } from "../components/LiveStream";
 import BirthdayInput from "../components/BirthdayInput";
 import { TournamentCard, TournamentOurGames, tournamentFillsEmpty } from "../components/Tournament";
 import { activeTournament, canSeeTournament, tournamentPhase } from "../lib/tournament";
@@ -28,6 +30,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // הערה לאישור ההגעה ישירות מכרטיס מסך הבית. עד היום היא הייתה רק במסך
   // האישי, ומי שמסמנת רק מכאן — רוב הבנות — לא נתקלה בה מעולם.
   const [noteOpen, setNoteOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(null); // { ev, rec } — שידור חי (טסט, 21.12.26)
   const [noteInput, setNoteInput] = useState("");
   // שעון מתקתק — בלעדיו התווית לא תתחלף למי שהאפליקציה פתוחה בשעת האימון
   const now = useNow();
@@ -121,7 +124,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // הפס הצהוב של המשחק הבא — אותו רכיב בטלפון ובמחשב (אפי, 21.11.26)
   const gameStrip = (m) => m ? (
     <NextGameStrip events={events} archive={archive} current={nextEvent}
-      halls={HALLS_FOR_ALL || !!m.ghost}
+      halls={HALLS_FOR_ALL || !!m.ghost} live={liveViewVisible(m)}
       statusOf={(ev) => (attendance[`${ev.id}_${m.id}`] || {}).status || null}
       whoFor={(ev) => ({ coming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "coming").map(p => p.name), notcoming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "notcoming").map(p => p.name) })}
       onRsvp={!m.viewer ? async (ev, status) => {
@@ -191,6 +194,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
       setNoteInput(cur.note || "");
       setNoteOpen(true);
     }
+    const liveEv = liveViewVisible(me) ? events.find(e => e.type === "game" && liveActive(e, now)) : null;
     const myNote = nextEvent ? (attendance[`${nextEvent.id}_${me.id}`] || {}).note || "" : "";
     async function saveQuickNote() {
       const key = `${nextEvent.id}_${me.id}`;
@@ -217,6 +221,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
         <div style={{ padding: "12px 16px 0" }}>
           {/* ברכת החג בראש המסך, מעל כרטיס האימון (בקשת אפי 3.10.26) */}
           <HolidayBanner slim={bdayOthers.length > 0} />
+          {liveEv && <LiveBanner ev={liveEv} onOpen={() => setLiveOpen({ ev: liveEv })} />}
           {/* המשחק הבא — תזכורת מעל כרטיס האירוע (לכולן מ-21.11.26) */}
           {gameStrip(me)}
           {nextEvent ? (
@@ -270,6 +275,10 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
                 </div>
               ))}
               </>)}
+              {liveEv && String(liveEv.id) === String(nextEvent.id) && (
+                <button onClick={() => setLiveOpen({ ev: liveEv })}
+                  style={{ width: "100%", marginTop: 10, padding: 12, background: "#dc2626", color: "white", border: "none", borderRadius: 12, cursor: "pointer", fontSize: 15, fontWeight: 800, fontFamily: "inherit" }}>🔴 צפייה בשידור החי</button>
+              )}
               {/* היה כאן קישור "מי עוד מגיעה?" — כפול לכרטיס "המסך האישי שלי"
                   שמופיע ממש מתחת, ולראש הכרטיס שהוא ממילא לחיץ. */}
             </div>
@@ -308,6 +317,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
         {adminLink}
         {/* צף בתחתית המסך ועולה מלמטה (אפי, 9.12.26) — ראה AppPromo */}
         <AppPromo float playerId={me && me.id} />
+        {liveOpen && <LiveSheet ev={liveOpen.ev} rec={!!liveOpen.rec} onClose={() => setLiveOpen(null)} />}
       </div>
     );
   }

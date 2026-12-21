@@ -27,6 +27,7 @@ import useNow from "../lib/useNow";
 import { useIsDesktop, SiteChrome, AdminStrip } from "../site/Site";
 import PlayersDesktop from "../site/PlayersDesktop";
 import { nextGameOf } from "../components/NextGameStrip";
+import { ytId, liveActive, liveAdminVisible, needsUnlisted } from "../lib/live";
 
 // ── ADMIN GALLERY (מחיקה גורפת למנהל) ─────────────────────────────────────────
 function AdminGallery({ gallery, upd, pc, sc, askConfirm }) {
@@ -381,7 +382,7 @@ function AdminPanel(props) {
 }
 
 // ── ADMIN ATTENDANCE ──────────────────────────────────────────────────────────
-function AdminAttendance({ players, events, attendance, playerProfiles, upd, pc, sc, askConfirm, settings, notify }) {
+function AdminAttendance({ players, events, archive, attendance, playerProfiles, upd, pc, sc, askConfirm, settings, notify }) {
   const isDesk = useIsDesktop();
   const [attModal, setAttModal] = useState(null);
   // תזכורת אישית בוואטסאפ: רשימה שנפתחת, ולכל שחקנית כפתור משלה. למי כבר
@@ -566,6 +567,8 @@ function AdminAttendance({ players, events, attendance, playerProfiles, upd, pc,
         <div style={{ fontWeight: 800, fontSize: 15, margin: "3px 0" }}>{formatDate(nextEvent.date)} • {nextEvent.time}</div>
         <div style={{ color: "#64748b", fontSize: 13 }}>📍 {nextEvent.location}</div>
       </div>
+      <LiveUnlistedReminders events={events} archive={archive} upd={upd} notify={notify} />
+      {nextEvent.type === "game" && liveAdminVisible() && <LiveAdmin key={nextEvent.id} ev={nextEvent} events={events} upd={upd} askConfirm={askConfirm} notify={notify} pc={pc} />}
 
       <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
         {[["coming",evWords.coming,"#22c55e"],["notcoming",evWords.notcoming,"#ef4444"],["pending",evWords.pending,"#f5a623"]].map(([s,label,color]) => (
@@ -2813,3 +2816,84 @@ function AdminSettings({ settings, upd, pc, sc, notify }) {
   );
 }
 export { AdminPanel };
+
+// ── שידור חי (אפי, 21.12.26) — בכרטיס המשחק בלשונית "האירוע הקרוב" ─────────
+// ראה lib/live.js. בטסט: רק אפי רואה את זה, ואין התראה לקבוצה.
+function LiveAdmin({ ev, events, upd, askConfirm, notify, pc }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const now = useNow();
+  const l = ev.live || null;
+  const active = liveActive(ev, now);
+  const setLive = async (live) => {
+    setBusy(true);
+    try { await upd.events(events.map(e => String(e.id) === String(ev.id) ? (live ? { ...e, live } : (({ live: _x, ...rest }) => rest)(e)) : e)); }
+    catch (err) { console.error("live save:", err); notify("השמירה נכשלה. נסו שוב."); }
+    setBusy(false);
+  };
+  const box = { background: "white", border: "1px solid #fecaca", borderRadius: 14, padding: 12, marginBottom: 12 };
+  const btn = (bg, fg) => ({ width: "100%", padding: 11, background: bg, color: fg, border: "none", borderRadius: 10, cursor: busy ? "default" : "pointer", fontSize: 14, fontWeight: 800, fontFamily: "inherit", marginTop: 8, opacity: busy ? 0.6 : 1 });
+  if (!l) {
+    const ok = !!ytId(url);
+    return (
+      <div style={box}>
+        <div style={{ fontWeight: 800, color: "#b91c1c", fontSize: 14 }}>🔴 שידור חי <span style={{ fontSize: 11, fontWeight: 700, color: "#7c3aed" }}>· טסט</span></div>
+        <input value={url} onChange={e => setUrl(e.target.value)} dir="ltr" inputMode="url" placeholder="https://youtube.com/live/…"
+          style={{ width: "100%", boxSizing: "border-box", marginTop: 8, padding: "10px 11px", borderRadius: 10, border: `1.5px solid ${url && !ok ? "#ef4444" : "#cbd5e1"}`, fontSize: 14, fontFamily: "inherit", textAlign: "left" }} />
+        <div style={{ fontSize: 12, color: url && !ok ? "#dc2626" : "#64748b", marginTop: 5, lineHeight: 1.5 }}>
+          {url && !ok ? "זה לא נראה כמו קישור של יוטיוב." : "מדביקים את הקישור מכפתור השיתוף ביוטיוב. לבדוק שהשידור \"לא רשום\"."}
+        </div>
+        <button disabled={!ok || busy} onClick={() => setLive({ url: url.trim(), startedAt: new Date().toISOString(), by: auth.currentUser?.email || "" }).then(() => setUrl(""))}
+          style={{ ...btn(ok ? "#dc2626" : "#e2e8f0", ok ? "white" : "#94a3b8"), cursor: ok && !busy ? "pointer" : "default" }}>התחלת שידור</button>
+        <div style={{ fontSize: 11.5, color: "#7c3aed", marginTop: 5 }}>בטסט: בלי התראה לקבוצה. רואים את זה רק אתה וחשבון הטסט.</div>
+      </div>
+    );
+  }
+  if (active) return (
+    <div style={{ ...box, background: "#fef2f2" }}>
+      <div style={{ fontWeight: 800, color: "#b91c1c", fontSize: 14 }}>🔴 משדרים עכשיו</div>
+      <a href={l.url} target="_blank" rel="noopener noreferrer" dir="ltr" style={{ display: "block", fontSize: 12.5, color: "#1d4ed8", marginTop: 4, overflowWrap: "anywhere", textAlign: "left" }}>{l.url}</a>
+      <button disabled={busy} onClick={() => askConfirm("לסיים את השידור? הפס האדום ייעלם אצל כולן.", () => setLive({ ...l, endedAt: new Date().toISOString() }))} style={btn("#1e293b", "white")}>סיום שידור</button>
+    </div>
+  );
+  // השידור הסתיים — התזכורת ל"לא רשום" מוצגת למעלה (LiveUnlistedReminders)
+  return (
+    <div style={box}>
+      <div style={{ fontWeight: 800, color: "#475569", fontSize: 14 }}>{l.unlistedOk ? "✅ השידור הסתיים · ההקלטה בארכיון" : "השידור הסתיים"}</div>
+      <button disabled={busy} onClick={() => askConfirm("להסיר את קישור השידור מהמשחק? גם ההקלטה לא תופיע בארכיון.", () => setLive(null))}
+        style={{ ...btn("transparent", "#94a3b8"), fontSize: 12.5, fontWeight: 700, textDecoration: "underline", padding: 4 }}>הסרת הקישור</button>
+    </div>
+  );
+}
+
+// תזכורת: יוטיוב שומר את ההקלטה כ"פרטית". עד שמסמנים ✓ היא לא מוצגת בארכיון.
+function LiveUnlistedReminders({ events, archive, upd, notify }) {
+  const now = useNow();
+  if (!liveAdminVisible()) return null;
+  const seen = new Set();
+  const list = [...(events || []), ...(archive || [])].filter(e => e && !seen.has(String(e.id)) && seen.add(String(e.id)) && needsUnlisted(e, now));
+  if (!list.length) return null;
+  const mark = async (ev) => {
+    const fix = (arr) => arr.map(e => String(e.id) === String(ev.id) ? { ...e, live: { ...e.live, unlistedOk: true } } : e);
+    try {
+      if ((events || []).some(e => String(e.id) === String(ev.id))) await upd.events(fix(events));
+      if ((archive || []).some(e => String(e.id) === String(ev.id))) await upd.archive(fix(archive));
+    } catch (err) { console.error("live unlisted:", err); notify("השמירה נכשלה. נסו שוב."); }
+  };
+  return list.map(ev => (
+    <div key={ev.id} style={{ background: "#fff7e6", border: "1px solid #fcd34d", borderRadius: 14, padding: 12, marginBottom: 12 }}>
+      <div style={{ fontWeight: 800, color: "#78350f", fontSize: 14 }}>🎬 עוד צעד אחד כדי שההקלטה תעבוד{ev.opponent ? ` · מול ${String(ev.opponent).replace(/\s*\([^)]*\)/g, "").trim()}` : ""}</div>
+      <div style={{ fontSize: 12.5, color: "#78350f", marginTop: 4, lineHeight: 1.55 }}>
+        יוטיוב שמר את ההקלטה כ"פרטית", ולכן השחקניות יראו "סרטון פרטי".<br />
+        ב-YouTube Studio: התוכן ← שידורים חיים ← ההקלטה ← חשיפה: <b>לא רשום</b>.
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
+        <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer"
+          style={{ flex: 1, textAlign: "center", padding: 10, background: "#1a237e", color: "white", borderRadius: 10, fontSize: 13.5, fontWeight: 800, textDecoration: "none" }}>פתיחת YouTube Studio ↗</a>
+        <button onClick={() => mark(ev)}
+          style={{ flex: 1, padding: 10, background: "white", color: "#166534", border: "1.5px solid #86efac", borderRadius: 10, fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>✓ שיניתי ל"לא רשום"</button>
+      </div>
+      <div style={{ fontSize: 11.5, color: "#a16207", marginTop: 6 }}>עד שמסמנים ✓, ההקלטה לא מוצגת בארכיון.</div>
+    </div>
+  ));
+}

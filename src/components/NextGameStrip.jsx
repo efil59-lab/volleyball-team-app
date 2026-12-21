@@ -3,6 +3,8 @@ import { useBack } from "../lib/back";
 import { todayStr, formatShort } from "../lib/utils";
 import { OutcomeBadge } from "./shared";
 import { hallOf, wazeUrl } from "../lib/halls";
+import { recReady } from "../lib/live";
+import { LiveSheet } from "./LiveStream";
 
 // ── "המשחק הבא" — פס תזכורת מעל כרטיס האירוע ─────────────────────────────────
 // אפי, 21.11.26: תזכורת בלבד, בלי סימון הגעה — ההגעה למשחק נסמנת כרגיל כשהוא
@@ -43,9 +45,10 @@ function HallSheet({ h, onClose }) {
   );
 }
 
-export function GamesSheet({ events, archive, newIds, onClose, halls }) {
+export function GamesSheet({ events, archive, newIds, onClose, halls, live = false }) {
   useBack(true, onClose);
   const [hall, setHall] = useState(null);
+  const [rec, setRec] = useState(null); // הקלטת שידור חי (טסט, 21.12.26)
   const t = todayStr();
   const seen = new Set();
   const games = [...(archive || []), ...(events || [])]
@@ -93,6 +96,10 @@ export function GamesSheet({ events, archive, newIds, onClose, halls }) {
                     </button>
                   ); })()}
                   {g.outcome && <div><OutcomeBadge outcome={g.outcome} result={g.result} /></div>}
+                  {live && recReady(g) && (
+                    <button onClick={() => setRec(g)}
+                      style={{ alignSelf: "flex-start", marginTop: 2, background: "#eef0fa", color: "#1a237e", border: "none", borderRadius: 999, padding: "5px 12px", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>▶ צפייה בהקלטה</button>
+                  )}
                 </div>
               </div>
             );
@@ -100,6 +107,7 @@ export function GamesSheet({ events, archive, newIds, onClose, halls }) {
         </div>
       </div>
       {hall && <HallSheet h={hall} onClose={() => setHall(null)} />}
+      {rec && <LiveSheet ev={rec} rec onClose={() => setRec(null)} />}
     </div>
   );
 }
@@ -175,7 +183,7 @@ function RsvpSheet({ g, status, who, onPick, onClose }) {
   );
 }
 
-export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false }) {
+export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false, live = false }) {
   const [open, setOpen] = useState(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
@@ -247,7 +255,7 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
           <span style={{ color: "#78350f", fontSize: 11.5, fontWeight: 800, textDecoration: "underline", whiteSpace: "nowrap" }}>לכל המשחקים ←</span>
         </div>
       </div>
-      {open && <GamesSheet events={events} archive={archive} newIds={sheetNew} halls={halls} onClose={() => setOpen(false)} />}
+      {open && <GamesSheet events={events} archive={archive} newIds={sheetNew} halls={halls} live={live} onClose={() => setOpen(false)} />}
       {rsvpOpen && onRsvp && <RsvpSheet g={g} status={statusOf ? statusOf(g) : null} who={whoFor ? whoFor(g) : null} onClose={() => setRsvpOpen(false)}
         onPick={async (s) => { setRsvpOpen(false); try { await onRsvp(g, s); } catch (e) { console.error("early rsvp:", e); } }} />}
     </>
