@@ -156,7 +156,7 @@ function RsvpSheet({ g, status, who, onPick, onClose }) {
       <div onClick={(e) => e.stopPropagation()} className="vb-sheet"
         style={{ background: "white", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "18px 16px calc(18px + env(safe-area-inset-bottom))", boxSizing: "border-box" }}>
         <div style={{ textAlign: "center", fontSize: 17, fontWeight: 900, color: "#1a237e" }}>🏆 משחק מול {g.opponent || "—"}</div>
-        <div style={{ textAlign: "center", fontSize: 13, color: "#64748b", marginTop: 3 }}>{formatShort(g.date)} · {g.time}{g.location ? ` · ${g.location}` : ""}</div>
+        <div style={{ textAlign: "center", fontSize: 13, color: "#64748b", marginTop: 3 }}>יום {"אבגדהוש"[new Date(g.date + "T12:00:00").getDay()]}׳ {formatShort(g.date)} · {g.time}{g.location ? ` · ${g.location}` : ""}</div>
         <div style={{ textAlign: "center", fontSize: 14.5, fontWeight: 800, color: "#334155", margin: "16px 0 10px" }}>{status ? "התשובה שלך — אפשר לשנות:" : "מגיעה למשחק?"}</div>
         <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => onPick("coming")} style={big("#16a34a", status === "coming")}>✅ מגיעה</button>
@@ -236,7 +236,7 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
             {current && current.type === "game" ? "המשחק הבא בתור" : "המשחק הבא"}: מול {g.opponent || "—"}
             {newIds.has(String(g.id)) && <span style={{ marginRight: 6, background: "#dc2626", color: "white", borderRadius: 999, padding: "1px 7px", fontSize: 10.5, fontWeight: 800, verticalAlign: "middle" }}>חדש</span>}
           </div>
-          <div style={{ fontSize: 12, color: "#8a3c0c", fontWeight: 600 }}>{formatShort(g.date)} · {g.time}{g.location ? ` · ${g.location}` : ""}</div>
+          <div style={{ fontSize: 12, color: "#8a3c0c", fontWeight: 600 }}>יום {"אבגדהוש"[new Date(g.date + "T12:00:00").getDay()]}׳ {formatShort(g.date)} · {g.time}{g.location ? ` · ${g.location}` : ""}</div>
           {onRsvp && whoFor && (() => { const n = whoFor(g).coming.length; return (
             <div style={{ fontSize: 11.5, color: "#78350f", fontWeight: 700, marginTop: 1 }}>👥 {n === 0 ? "עדיין אין אישורי הגעה" : n === 1 ? "אחת כבר מגיעה" : `${n} כבר מגיעות`}</div>
           ); })()}
