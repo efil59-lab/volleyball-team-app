@@ -298,8 +298,8 @@ function NoTeamScreen({ pc, sc, onEnterTeam, onEnterBibleumi, onAdminLogin }) {
         <div style={{ fontSize: 46 }}>🏐</div>
         <h2 style={{ fontSize: 20, fontWeight: 800, color: pc, margin: "10px 0 6px" }}>לאיזו קבוצה?</h2>
         <p style={{ fontSize: 14, color: "#475569", lineHeight: 1.65, margin: "0 0 16px" }}>
-          האפליקציה מותקנת, אבל היא עדיין לא יודעת לאיזו קבוצה את שייכת.
-          פתחי <strong>פעם אחת</strong> את הקישור שקיבלת מהמנהלת — ומאז האייקון ייפתח ישר לקבוצה שלך.
+          האפליקציה עדיין לא יודעת לאיזו קבוצה את שייכת.
+          פתחי <strong>פעם אחת</strong> את הקישור שקיבלת מהמנהלת — ומאז האפליקציה תיפתח ישר בקבוצה שלך.
         </p>
         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginBottom: 8 }}>או: הזיני את קוד הקבוצה מהמנהלת</div>

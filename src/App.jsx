@@ -29,6 +29,11 @@ import { useBack } from "./lib/back";
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN APP
 // ═══════════════════════════════════════════════════════════════════════════════
+// 24.12.26 (אפי): בשלב זה הכתובת החשופה לא מציגה את דף השיווק אלא "לאיזו קבוצה?".
+// דף השיווק נפתח רק ממי שהגיעה מעמוד המחירים (/?from=pricing). להחזרה לכולם: true.
+const MARKETING_OPEN = false;
+const GATE_SCREEN = MARKETING_OPEN || new URLSearchParams(window.location.search).get("from") === "pricing" ? "landing" : "no-team";
+
 export default function App() {
   const [screen, setScreen] = useState("splash");
   const [currentPlayer, setCurrentPlayer] = useState(null);
@@ -299,7 +304,7 @@ export default function App() {
       // שם ל-PWA מותקן יש אחסון נפרד מ-Safari ולכן ה-?team= לא שרד את ההתקנה.
       if (!TEAM_FROM_URL) {
         const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-        setScreen(installed ? "no-team" : "landing");
+        setScreen(installed ? "no-team" : GATE_SCREEN);
         return;
       }
 
@@ -309,7 +314,7 @@ export default function App() {
       // לכל קבוצה אמיתית יש meta. בלי הבדיקה: מסך ריק עם שם ברירת-מחדל מבלבל.
       if (CURRENT_TEAM !== DEFAULT_TEAM && !td?.meta) {
         try { localStorage.removeItem("pwaTeam"); localStorage.removeItem("currentTeamId"); } catch {}
-        setScreen("landing");
+        setScreen(GATE_SCREEN);
         return;
       }
       const seenWhatsNew = parseInt(localStorage.getItem("whatsNewSeenVer") || "0");
@@ -465,7 +470,7 @@ export default function App() {
 
   // "חזור" של הטלפון: כל מסך חוזר למקום שכפתור החזרה שלו מוביל אליו. מהמסך
   // הראשי (home / landing) "חזור" יוצא מהאפליקציה כרגיל. לפני כל early return.
-  const homeOrLanding = TEAM_FROM_URL ? "home" : "landing";
+  const homeOrLanding = TEAM_FROM_URL ? "home" : GATE_SCREEN;
   const backTo = {
     player: "home", onboard: "home", "admin-login": "home", help: "home", about: "home",
     admin: adminFromPlayer ? "player" : "home", superAdmin: "home", "pending-request": "home",
@@ -475,7 +480,7 @@ export default function App() {
 
   if (screen === "splash" && !showInstall && !showWhatsNew) return <Splash pc={pc} sc={sc} />;
   if (screen === "superAdmin") return <SuperAdminScreen pc={pc} sc={sc} authUser={authUser} onGoogle={handleGoogleLogin} onBack={() => setScreen("home")} />;
-  if (screen === "privacy" || screen === "terms") return <LegalScreen kind={screen} pc={pc} sc={sc} onBack={() => setScreen(TEAM_FROM_URL ? "home" : "landing")} />;
+  if (screen === "privacy" || screen === "terms") return <LegalScreen kind={screen} pc={pc} sc={sc} onBack={() => setScreen(TEAM_FROM_URL ? "home" : GATE_SCREEN)} />;
   if (screen === "no-team") return <NoTeamScreen pc={pc} sc={sc}
     onAdminLogin={() => setScreen("admin-login")}
     onEnterTeam={async (id) => { setCurrentTeam(id); await loadTeamData(); setScreen("home"); }}
@@ -488,10 +493,10 @@ export default function App() {
   if (screen === "purchase") return <PurchaseScreen pc={pc} sc={sc} authUser={authUser}
     onGoogle={() => handleGoogleLogin(true)} onContinue={() => continueAsAdmin(true)}
     onLegal={(k) => setScreen(k)}
-    onBack={() => setScreen(TEAM_FROM_URL ? "home" : "landing")} />;
+    onBack={() => setScreen(TEAM_FROM_URL ? "home" : GATE_SCREEN)} />;
   if (screen === "not-registered") return <NotRegisteredScreen pc={pc} sc={sc} authUser={authUser}
     onPurchase={() => setScreen("purchase")} onLogout={handleAdminLogout}
-    onBack={() => setScreen(TEAM_FROM_URL ? "home" : "landing")} />;
+    onBack={() => setScreen(TEAM_FROM_URL ? "home" : GATE_SCREEN)} />;
   if (screen === "pending-request") return <PendingRequestScreen pc={pc} sc={sc} authUser={authUser} onLogout={handleAdminLogout} onBack={() => setScreen("home")} />;
   if (showInstall) return <InstallScreen pc={pc} sc={sc} installVersion={settings.installVersion||1} onDone={(ver) => {
     localStorage.setItem("installSeenVer", String(ver));
