@@ -21,6 +21,7 @@ import useNow from "../lib/useNow";
 import HolidayBanner from "../components/HolidayBanner";
 import AppPromo from "../components/AppPromo";
 import CalendarSubscribe from "../components/CalendarSubscribe";
+import { phoneNew } from "../lib/phoneNew";
 import NextGameStrip, { nextGameOf, withoutLeagueLink } from "../components/NextGameStrip";
 import { HALLS_FOR_ALL } from "../lib/halls";
 import BirthdayInput from "../components/BirthdayInput";
@@ -563,7 +564,7 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
                   <HolidayBanner slim={myBdayToday} />
                   {showTour && <TournamentCard t={tour} state={tourState} now={now} size={tourLive ? "auto" : "slim"} onOpen={() => setTab("tournament")} />}
                   {/* המשחק הבא — תזכורת מעל כרטיס האירוע (לכולן מ-21.11.26) */}
-                  <NextGameStrip events={events} archive={archive} current={nextEvent}
+                  <NextGameStrip phone={phoneNew(player)} events={events} archive={archive} current={nextEvent}
                     statusOf={(ev) => (attendance[`${ev.id}_${player.id}`] || {}).status || null}
                     onRsvp={!isViewer && !preview ? earlyRsvp : undefined}
                     halls={HALLS_FOR_ALL || isGhost}

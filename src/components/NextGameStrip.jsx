@@ -183,7 +183,7 @@ function RsvpSheet({ g, status, who, onPick, onClose }) {
   );
 }
 
-export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false, live = false, desk = false }) {
+export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false, live = false, desk = false, phone = false }) {
   const [open, setOpen] = useState(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
@@ -234,6 +234,7 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
       })() : (<>
       {/* לחיצה על הפס (ימין ומרכז) = אישור הגעה; "לכל המשחקים" משמאל = רשימת המשחקים (אפי, 21.11.26).
           בלי אישור הגעה (צופה) — כל הפס פותח את המשחקים. */}
+      {phone ? (
       <div onClick={onRsvp ? openRsvp : openSheet} role="button" className={"ph-ng ngs" + (calling ? " call" : "")}>
         <div className="ph-ng-t">
           <small><span className="ngs-cup">🏆</span> {current && current.type === "game" ? "המשחק הבא בתור" : "המשחק הבא"} · {when}</small>
@@ -248,6 +249,45 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
           <button className="ph-ng-l" onClick={(e) => { e.stopPropagation(); openSheet(); }}>לכל המשחקים</button>
         </div>
       </div>
+      ) : (
+      <div onClick={onRsvp ? openRsvp : openSheet} role="button" className={"ngs" + (calling ? " call" : "")}
+        style={{ display: "flex", alignItems: "center", gap: 10, background: "linear-gradient(135deg,#fff7d6,#fde68a)", border: "1px solid #fcd34d", borderRadius: 14, padding: "10px 13px", marginBottom: 12, cursor: "pointer" }}>
+        {onRsvp ? (() => {
+          const st = statusOf ? statusOf(g) : null;
+          const look = st === "coming" ? { bg: "#16a34a", fg: "white", bd: "#16a34a", ic: "✅", tx: "מגיעה" }
+            : st === "notcoming" ? { bg: "#dc2626", fg: "white", bd: "#dc2626", ic: "❌", tx: "לא מגיעה" }
+            : { bg: "#fffdf5", fg: "#78350f", bd: "#d97706", ic: "✋", tx: "אישור הגעה" }; // לא "white" — מצב לילה הופך white לכהה והטקסט החום נבלע
+          return (
+            <button onClick={(e) => { e.stopPropagation(); openRsvp(); }} aria-label="אישור הגעה למשחק"
+              style={{ flex: "0 0 auto", width: 66, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "6px 4px", borderRadius: 12, border: `1.5px solid ${look.bd}`, background: look.bg, color: look.fg, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 6px rgba(120,53,15,0.15)" }}>
+              <span style={{ fontSize: 17, lineHeight: 1 }}>{look.ic}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: 1.15, textAlign: "center" }}>{look.tx}</span>
+            </button>
+          );
+        })() : (
+          <span style={{ position: "relative", fontSize: 22, flexShrink: 0 }}>
+            <span className="ngs-cup">🏆</span>
+            <span className="ngs-spark">✨</span>
+          </span>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#78350f" }}>
+            {onRsvp && <span style={{ position: "relative", display: "inline-block", marginLeft: 4 }}><span className="ngs-cup">🏆</span><span className="ngs-spark">✨</span></span>}
+            {current && current.type === "game" ? "המשחק הבא בתור" : "המשחק הבא"}: מול {g.opponent || "—"}
+            {newIds.has(String(g.id)) && <span style={{ marginRight: 6, background: "#dc2626", color: "white", borderRadius: 999, padding: "1px 7px", fontSize: 10.5, fontWeight: 800, verticalAlign: "middle" }}>חדש</span>}
+          </div>
+          <div style={{ fontSize: 12, color: "#8a3c0c", fontWeight: 600 }}>יום {"אבגדהוש"[new Date(g.date + "T12:00:00").getDay()]}׳ {formatShort(g.date)} · {g.time}{g.location ? ` · ${g.location}` : ""}</div>
+          {onRsvp && whoFor && (() => { const n = whoFor(g).coming.length; return (
+            <div style={{ fontSize: 11.5, color: "#78350f", fontWeight: 700, marginTop: 1 }}>👥 {n === 0 ? "עדיין אין אישורי הגעה" : n === 1 ? "אחת כבר מגיעה" : `${n} כבר מגיעות`}</div>
+          ); })()}
+        </div>
+        <div onClick={(e) => { e.stopPropagation(); openSheet(); }} role="button" aria-label="לכל המשחקים"
+          style={{ flexShrink: 0, alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, margin: "-10px 0 -10px -13px", padding: "10px 8px 10px 13px" }}>
+          <span className={days <= 1 ? "ngs-soon" : undefined} style={{ display: "inline-block", background: "#78350f", color: "#fde68a", borderRadius: 20, padding: "3px 10px", fontSize: 11.5, fontWeight: 800, whiteSpace: "nowrap" }}>{when}</span>
+          <span style={{ color: "#78350f", fontSize: 11.5, fontWeight: 800, textDecoration: "underline", whiteSpace: "nowrap" }}>לכל המשחקים ←</span>
+        </div>
+      </div>
+      )}
       </>)}
       {open && <GamesSheet events={events} archive={archive} newIds={sheetNew} halls={halls} live={live} onClose={() => setOpen(false)} />}
       {rsvpOpen && onRsvp && <RsvpSheet g={g} status={statusOf ? statusOf(g) : null} who={whoFor ? whoFor(g) : null} onClose={() => setRsvpOpen(false)}

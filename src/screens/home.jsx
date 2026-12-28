@@ -19,6 +19,7 @@ import { liveViewVisible, liveActive } from "../lib/live";
 import { LiveBanner, LiveSheet } from "../components/LiveStream";
 import WhoLine from "../components/WhoLine";
 import Icon from "../site/icons";
+import { phoneNew } from "../lib/phoneNew";
 import BirthdayInput from "../components/BirthdayInput";
 import { TournamentCard, TournamentOurGames, tournamentFillsEmpty } from "../components/Tournament";
 import { activeTournament, canSeeTournament, tournamentPhase } from "../lib/tournament";
@@ -56,6 +57,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // ולא במסך האישי. רק עם חיבור מייל (כמו כל כתיבה של שחקנית); חלון הצינון בשרת מונע
   // התראה כפולה כשהיא ממשיכה מכאן למסך האישי.
   const meId = me ? me.id : null;
+  const nu = phoneNew(me); // העיצוב החדש לטלפון, בטסט
   useEffect(() => {
     if (!meId || !auth.currentUser || auth.currentUser.isAnonymous) return;
     notifyPlayerActivityRemote(CURRENT_TEAM, meId, "login");
@@ -86,7 +88,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
   // האישי שלה (כפתור "פאנל ניהול"); מנהל עם Google — בקישור ישיר עם ?admin=1.
   const showAdminEntry = new URLSearchParams(window.location.search).has("admin");
   const adminLink = (
-    <div style={{ padding: me ? "8px 0 128px" : "8px 0 24px" }}>
+    <div style={{ padding: nu && me ? "8px 0 128px" : "8px 0 24px" }}>
       {/* באנר "רוצה אפליקציה כזו?" — המנהלת יכולה להשתיק אותו בהגדרות (hidePromoBanner) */}
       {!settings.hidePromoBanner && <div style={{ padding: "0 0 14px" }}><PurchaseBanner pc={pc} sc={sc} onClick={onPurchase} /></div>}
       {showAdminEntry && (
@@ -125,7 +127,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
 
   // הפס הצהוב של המשחק הבא — אותו רכיב בטלפון ובמחשב (אפי, 21.11.26)
   const gameStrip = (m) => m ? (
-    <NextGameStrip desk={isDesktop} events={events} archive={archive} current={nextEvent}
+    <NextGameStrip desk={isDesktop} phone={phoneNew(m)} events={events} archive={archive} current={nextEvent}
       halls={HALLS_FOR_ALL || !!m.ghost} live={liveViewVisible(m)}
       statusOf={(ev) => (attendance[`${ev.id}_${m.id}`] || {}).status || null}
       whoFor={(ev) => ({ coming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "coming").map(p => p.name), notcoming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "notcoming").map(p => p.name) })}
@@ -230,11 +232,11 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
             <div style={{ background: pc, borderRadius: 18, padding: 16, marginBottom: 12, boxShadow: `0 6px 20px ${pc}40` }}>
               <button onClick={() => onSelectPlayer(me)} style={{ display: "block", width: "100%", textAlign: "right", background: "transparent", border: "none", padding: 0, cursor: "pointer" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                  <span style={{ background: "rgba(255,255,255,0.16)", color: "white", borderRadius: 20, padding: "4px 11px", fontSize: 13, fontWeight: 700 }}>{nextEvent.type === "training" ? "אימון" : nextEvent.opponent ? `משחק מול ${String(nextEvent.opponent).replace(/\s*\([^)]*\)/g, "").trim() || nextEvent.opponent}` : "משחק"}</span>
+                  <span style={{ background: "rgba(255,255,255,0.16)", color: "white", borderRadius: 20, padding: "4px 11px", fontSize: 13, fontWeight: 700 }}>{nextEvent.type === "training" ? (nu ? "אימון" : "🏋️ אימון") : nextEvent.opponent ? `${nu ? "" : "🏆 "}משחק מול ${String(nextEvent.opponent).replace(/\s*\([^)]*\)/g, "").trim() || nextEvent.opponent}` : nu ? "משחק" : "🏆 משחק"}</span>
                   <span style={{ background: evPhase === "live" ? "#22c55e" : evPhase === "done" ? "rgba(255,255,255,0.18)" : sc, color: evPhase === "before" ? pc : "white", borderRadius: 20, padding: "5px 12px", fontSize: 13, fontWeight: 800, transition: "background 0.35s" }}>{evState.pillShort}</span>
                 </div>
                 <div style={{ color: "white", fontSize: 18, fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>{formatDate(nextEvent.date)} · {nextEvent.time}</div>
-                <div style={{ color: "rgba(255,255,255,0.9)", fontSize: 14, marginBottom: 12 }}><span className="ph-ic"><Icon name="pin" size={17} /></span>{nextEvent.location}</div>
+                <div style={{ color: "rgba(255,255,255,0.9)", fontSize: 14, marginBottom: 12 }}>{nu ? <span className="ph-ic"><Icon name="pin" size={17} /></span> : "📍 "}{nextEvent.location}</div>
               </button>
               {/* אחרי שהאירוע התחיל אין יותר אישור הגעה — רק מה שקורה עכשיו */}
               {evPhase !== "before" ? (
@@ -246,26 +248,26 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
                   style={{ flex: 1, padding: "13px 6px", borderRadius: 12, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 800,
                     background: myStatus === "coming" ? "#22c55e" : "rgba(255,255,255,0.94)", color: myStatus === "coming" ? "white" : "#16a34a",
                     boxShadow: myStatus === "coming" ? "0 0 0 3px rgba(255,255,255,0.6)" : "none", transition: "all 0.15s" }}>
-                  {myStatus === "coming" ? "✓ מגיעה" : "מגיעה"}
+                  {myStatus === "coming" ? "✓ מגיעה" : nu ? "מגיעה" : "✅ מגיעה"}
                 </button>
                 <button onClick={() => quickRSVP("notcoming")}
                   style={{ flex: 1, padding: "13px 6px", borderRadius: 12, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 800,
                     background: myStatus === "notcoming" ? "#ef4444" : "rgba(255,255,255,0.94)", color: myStatus === "notcoming" ? "white" : "#dc2626",
                     boxShadow: myStatus === "notcoming" ? "0 0 0 3px rgba(255,255,255,0.6)" : "none", transition: "all 0.15s" }}>
-                  {myStatus === "notcoming" ? "✕ לא מגיעה" : "לא מגיעה"}
+                  {myStatus === "notcoming" ? "✗ לא מגיעה" : nu ? "לא מגיעה" : "❌ לא מגיעה"}
                 </button>
               </div>
               {myStatus && (noteOpen ? (
                 <div style={{ marginTop: 10 }}>
-                  <div style={{ color: "white", fontSize: 13.5, fontWeight: 700, marginBottom: 7 }}>✓ התשובה נשמרה. רוצה להוסיף הערה?</div>
+                  {nu && <div style={{ color: "white", fontSize: 13.5, fontWeight: 700, marginBottom: 7 }}>✓ התשובה נשמרה. רוצה להוסיף הערה?</div>}
                   <input value={noteInput} onChange={e => setNoteInput(e.target.value)} autoFocus
-                    placeholder="למשל: מאחרת ב-15 דק'"
+                    placeholder={nu ? "למשל: מאחרת ב-15 דק'" : "הערה (אופציונלי) — למשל: מאחרת ב-15 דק'"}
                     style={{ width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 10, border: "none", fontSize: 14, fontFamily: "inherit" }} />
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button onClick={saveQuickNote}
-                      style={{ flex: 1, padding: 10, background: sc, color: pc, border: "none", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>שמירת ההערה</button>
+                      style={{ flex: 1, padding: 10, background: sc, color: pc, border: "none", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>{nu ? "שמירת ההערה" : "שמור"}</button>
                     <button onClick={() => setNoteOpen(false)}
-                      style={{ flex: 1, padding: 10, background: "rgba(255,255,255,0.15)", color: "white", border: "none", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 600 }}>בלי הערה</button>
+                      style={{ flex: 1, padding: 10, background: "rgba(255,255,255,0.15)", color: "white", border: "none", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 600 }}>{nu ? "בלי הערה" : "דלג"}</button>
                   </div>
                 </div>
               ) : (
@@ -273,12 +275,12 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
                   {myNote && <div style={{ color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontStyle: "italic", marginBottom: 3 }}>"{myNote}"</div>}
                   <button onClick={() => { setNoteInput(myNote); setNoteOpen(true); }}
                     style={{ background: "transparent", border: "none", color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>
-                    {myNote ? "עריכת הערה" : "התשובה נשמרה · הוספת הערה"}
+                    {nu ? (myNote ? "עריכת הערה" : "התשובה נשמרה · הוספת הערה") : myNote ? "✏️ עריכת הערה" : "✏️ הוספת הערה"}
                   </button>
                 </div>
               ))}
               </>)}
-              <WhoLine roster={rosterOf(players)} attendance={attendance} eventId={nextEvent.id} profiles={playerProfiles} meId={me.id} words={attendanceWords(evPhase === "before" ? "before" : "done")} />
+              {nu && <WhoLine roster={rosterOf(players)} attendance={attendance} eventId={nextEvent.id} profiles={playerProfiles} meId={me.id} words={attendanceWords(evPhase === "before" ? "before" : "done")} />}
               {liveEv && String(liveEv.id) === String(nextEvent.id) && (
                 <button onClick={() => setLiveOpen({ ev: liveEv })}
                   style={{ width: "100%", marginTop: 10, padding: 12, background: "#dc2626", color: "white", border: "none", borderRadius: 12, cursor: "pointer", fontSize: 15, fontWeight: 800, fontFamily: "inherit" }}>🔴 צפייה בשידור החי</button>
@@ -344,7 +346,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
       })()}
       {nextGameOf(events, nextEvent) && (
         <div style={{ padding: "10px 16px 0" }}>
-          <NextGameStrip events={events} archive={archive} current={nextEvent} halls={HALLS_FOR_ALL} />
+          <NextGameStrip phone={nu} events={events} archive={archive} current={nextEvent} halls={HALLS_FOR_ALL} />
         </div>
       )}
 

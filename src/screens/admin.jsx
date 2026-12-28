@@ -27,6 +27,7 @@ import useNow from "../lib/useNow";
 import { useIsDesktop, SiteChrome, AdminStrip } from "../site/Site";
 import PlayersDesktop from "../site/PlayersDesktop";
 import { nextGameOf } from "../components/NextGameStrip";
+import { phoneNewAdmin } from "../lib/phoneNew";
 import { ytId, liveActive, liveAdminVisible, needsUnlisted } from "../lib/live";
 
 // ── ADMIN GALLERY (מחיקה גורפת למנהל) ─────────────────────────────────────────
@@ -303,14 +304,24 @@ function AdminPanel(props) {
 
   // הכותרת הכחולה ובאנרי הסטטוס. בקרוסלה הם חלק מכל מסך (גם מהשכנות), כדי
   // שלא יישארו במקום בזמן שהתוכן מתחתם זז.
+  const nu = !isDesk && phoneNewAdmin(players); // העיצוב החדש לטלפון, בטסט
   const headerBlock = (
     <>
-      {!isDesk && (
+      {nu && (
       <div className="ph ph-top" style={{ background: `linear-gradient(160deg, ${pc}, ${pc}dd)` }}>
         <button onClick={onBack} style={{ background: "rgba(255,255,255,0.2)", border: "none", color: "white", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: 13 }}>← חזור</button>
         <h2>פאנל ניהול</h2>
         <ThemeToggle />
         {onLogout && <button onClick={() => askConfirm ? askConfirm("להתנתק מחשבון המנהל?", onLogout) : onLogout()} style={{ background: "rgba(255,255,255,0.2)", border: "none", color: "white", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: 13 }}>התנתק</button>}
+      </div>
+      )}
+      {!isDesk && !nu && (
+      <div style={{ background: `linear-gradient(160deg, ${pc}, ${pc}bb)`, padding: "18px 16px 14px", textAlign: "center", position: "relative" }}>
+        <button onClick={onBack} style={{ position: "absolute", right: 14, top: 14, background: "rgba(255,255,255,0.2)", border: "none", color: "white", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: 13 }}>← חזור</button>
+        {onLogout && <button onClick={() => askConfirm ? askConfirm("להתנתק מחשבון המנהל?", onLogout) : onLogout()} style={{ position: "absolute", left: 14, top: 14, background: "rgba(255,255,255,0.2)", border: "none", color: "white", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: 13 }}>🔓 התנתק</button>}
+        <ThemeToggle style={{ position: "absolute", left: 14, top: onLogout ? 54 : 14 }} />
+        <div style={{ fontSize: 32 }}>🔐</div>
+        <h2 style={{ color: "white", fontSize: 16, fontWeight: 700, margin: "4px 0 0" }}>פאנל מנהל</h2>
       </div>
       )}
       {isPending && (
@@ -383,9 +394,11 @@ function AdminPanel(props) {
 // ── ADMIN ATTENDANCE ──────────────────────────────────────────────────────────
 function AdminAttendance({ players, events, archive, attendance, playerProfiles, upd, pc, sc, askConfirm, settings, notify }) {
   const isDesk = useIsDesktop();
+  const nu = !isDesk && phoneNewAdmin(players);
   const [attModal, setAttModal] = useState(null);
   // תזכורת אישית בוואטסאפ: רשימה שנפתחת, ולכל שחקנית כפתור משלה. למי כבר
   // נשלח נשמר במכשיר (localStorage) — יציאה לוואטסאפ וחזרה לא מאפסת את הסימון.
+  const [waOpen, setWaOpen] = useState(false);
   const [waSent, setWaSent] = useState(() => {
     try { return JSON.parse(localStorage.getItem("waSent") || "{}"); } catch { return {}; }
   });
@@ -492,6 +505,12 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
       return next;
     });
   }
+  function sendWAReminder() {
+    const pending = getList("pending");
+    if (!pending.some(p => waNumber(p))) { notify("אין מספרי וואטסאפ לשחקניות שטרם ענו. הוסיפי אותם בלשונית שחקניות."); return; }
+    setWaOpen(v => !v);
+  }
+
   // תזכורת קבוצתית: הודעה אחת עם שמות החוסרים, לשיתוף לקבוצת הוואטסאפ.
   // (קישור chat.whatsapp.com הוא קישור הצטרפות בלבד — לא ניתן לשלוח אליו טקסט מוכן,
   //  לכן: שיתוף נייטיב אם נתמך, אחרת העתקה ללוח + פתיחת הקבוצה.)
@@ -530,12 +549,12 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
       const yes = roster.filter(p => st(p) === "coming").length, no = roster.filter(p => st(p) === "notcoming").length;
       return (
         <button key={ev.id} className={"vb-evtab" + (on ? " on" : "")} aria-pressed={on}
-          onClick={() => { setViewId(ev.id === upcoming.id ? null : ev.id); setAttModal(null); }}
+          onClick={() => { setViewId(ev.id === upcoming.id ? null : ev.id); setWaOpen(false); setAttModal(null); }}
           style={{ flex: 1, minWidth: 0, textAlign: "center", cursor: "pointer", fontFamily: "inherit", borderRadius: 12, padding: "9px 6px",
             border: on ? `2px solid ${isDesk ? "var(--st-fill)" : pc}` : "1px solid #e2e8f0", background: on ? (isDesk ? "var(--st-fill)" : pc) : "#f8fafc", color: on ? (isDesk ? "var(--st-on-court)" : "#fff") : "#475569" }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800 }}>{ev.type === "training" ? "אימון" : "משחק"} · {when}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 800 }}>{(isDesk || nu ? ["אימון", "משחק"] : ["🏋️ אימון", "🏆 משחק"])[ev.type === "training" ? 0 : 1]} · {when}</div>
           {ev.type === "game" && ev.opponent && <div style={{ fontSize: 12.5, fontWeight: 700, opacity: on ? 0.95 : 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>מול {shortOpp(ev.opponent)}</div>}
-          <div style={{ fontSize: isDesk ? 12.5 : 11.5, fontWeight: 700, opacity: on ? 0.9 : 0.75, marginTop: 1 }}>{on ? "מוצג למטה" : `${yes} מגיעות · ${no} לא`}</div>
+          <div style={{ fontSize: isDesk ? 12.5 : 11.5, fontWeight: 700, opacity: on ? 0.9 : 0.75, marginTop: 1 }}>{isDesk || nu ? (on ? "מוצג למטה" : `${yes} מגיעות · ${no} לא`) : `✅ ${yes} · ❌ ${no}`}</div>
         </button>
       );
     };
@@ -546,7 +565,7 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
     <>
       {!isDesk && tabsBlock}
       <BirthdayBanners />
-      {!isDesk ? (
+      {nu ? (
         <div className="ph ph-sum">
           <b>{nextEvent.type === "training" ? "אימון" : nextEvent.opponent ? `משחק מול ${shortOpp(nextEvent.opponent)}` : "משחק"} · {formatDate(nextEvent.date)}</b>
           <small>{nextEvent.time} · {nextEvent.location}{evPhase !== "before" ? ` · ${eventStateLabel(nextEvent, evPhase).pill}` : ""}</small>
@@ -559,7 +578,7 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
       ) : (
       <div style={S.card}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <div style={{ fontWeight: 700, color: "var(--st-link)", fontSize: 13 }}>{nextEvent.type === "training" ? "אימון" : nextEvent.opponent ? `משחק מול ${shortOpp(nextEvent.opponent)}` : "משחק"}</div>
+          <div style={{ fontWeight: 700, color: isDesk ? "var(--st-link)" : pc, fontSize: 13 }}>{isDesk ? "" : nextEvent.type === "training" ? "🏋️ " : "🏆 "}{nextEvent.type === "training" ? "אימון" : nextEvent.opponent ? `משחק מול ${shortOpp(nextEvent.opponent)}` : "משחק"}</div>
           {evPhase !== "before" && (
             <span style={{ flexShrink: 0, borderRadius: 20, padding: "3px 11px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
               background: evPhase === "live" ? "#dcfce7" : "#f1f5f9", color: evPhase === "live" ? "#166534" : "#64748b" }}>
@@ -568,22 +587,70 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
           )}
         </div>
         <div style={{ fontWeight: 800, fontSize: 15, margin: "3px 0" }}>{formatDate(nextEvent.date)} • {nextEvent.time}</div>
-        <div style={{ color: "#64748b", fontSize: 13 }}>{nextEvent.location}</div>
+        <div style={{ color: "#64748b", fontSize: 13 }}>{isDesk ? "" : "📍 "}{nextEvent.location}</div>
       </div>
       )}
       <LiveUnlistedReminders events={events} archive={archive} upd={upd} notify={notify} />
       {nextEvent.type === "game" && liveAdminVisible() && <LiveAdmin key={nextEvent.id} ev={nextEvent} events={events} upd={upd} askConfirm={askConfirm} notify={notify} pc={pc} />}
 
-      {/* הספירה ברצועה שלמעלה; התזכורת האישית על השורה של כל שחקנית */}
-      {isDesk && !eventPassed && countAtt("pending") > 0 && (<>
-        <button onClick={() => shareGroupReminder()}
-          style={{ width: "100%", padding: "10px", background: "#137a3a", color: "#fff", border: "2px solid #137a3a", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-          תזכורת קבוצתית עם שמות החוסרות ({countAtt("pending")})
+      {/* במחשב הספירה כבר ברצועה שלמעלה ובכותרות הרשימה */}
+      {!isDesk && !nu && <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+        {[["coming",evWords.coming,"#22c55e"],["notcoming",evWords.notcoming,"#ef4444"],["pending",evWords.pending,"#f5a623"]].map(([s,label,color]) => (
+          <button key={s} data-att onClick={() => setAttModal(s)}
+            style={{ flex: 1, background: "white", border: `2px solid ${color}30`, borderRadius: 12, padding: "10px 4px", cursor: "pointer", textAlign: "center" }}>
+            <div style={{ fontSize: 24, fontWeight: 800, color }}>{countAtt(s)}</div>
+            <div style={{ fontSize: 10, color: "#94a3b8" }}>{label}</div>
+          </button>
+        ))}
+      </div>}
+
+      {/* במחשב כפתור התזכורת האישית יושב על השורה של כל שחקנית ברשימה */}
+      {!isDesk && !nu && !eventPassed && countAtt("pending") > 0 && (
+        <button onClick={sendWAReminder}
+          style={{ width: "100%", padding: "10px", background: "#25D366", color: "white", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+          💬 תזכורת אישית בוואטסאפ למי שלא סימנה ({countAtt("pending")}) {waOpen ? "▴" : "▾"}
         </button>
-        <div style={{ fontSize: 12.5, color: "var(--st-mu)", lineHeight: 1.5, marginBottom: 14 }}>
-          התזכורת האישית: "היי, ראיתי שלא סימנת הגעה לאימון/משחק למחר. את מתכוונת להגיע?"
+      )}
+      {!isDesk && !nu && !eventPassed && waOpen && countAtt("pending") > 0 && (() => {
+        const list = getList("pending");
+        const left = list.filter(p => waNumber(p) && !waSent[waKey(p)]).length;
+        return (
+          <div style={{ background: "white", border: "1px solid #e2e8f0", borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
+            <div style={{ fontSize: 12, color: "#64748b", marginBottom: 6, lineHeight: 1.5 }}>
+              לחיצה פותחת וואטסאפ עם הודעה מוכנה לאותה שחקנית. חזרי לכאן ועברי לבאה{left > 0 ? ` — נשארו ${left}` : " — נשלח לכולן ✓"}.
+            </div>
+            {list.map(p => {
+              const has = !!waNumber(p);
+              const done = !!waSent[waKey(p)];
+              return (
+                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderTop: "1px solid #f1f5f9" }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: "#1e293b" }}>{p.name}</span>
+                  {!has ? (
+                    <span style={{ fontSize: 11.5, color: "#94a3b8" }}>אין מספר וואטסאפ</span>
+                  ) : (
+                    <button onClick={() => sendWAOne(p)}
+                      style={{ flexShrink: 0, border: done ? "1px solid #bbf7d0" : "none", borderRadius: 9, padding: "7px 12px", cursor: "pointer", fontSize: 12.5, fontWeight: 800,
+                        background: done ? "#f0fdf4" : "#25D366", color: done ? "#166534" : "white" }}>
+                      {done ? "נשלח ✓ · שוב" : "💬 שלחי"}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
+      {!nu && !eventPassed && countAtt("pending") > 0 && (
+        <button onClick={() => shareGroupReminder()}
+          style={{ width: "100%", padding: "10px", background: isDesk ? "#137a3a" : "white", color: isDesk ? "#fff" : "#16a34a", border: isDesk ? "2px solid #137a3a" : "2px solid #25D366", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+          {isDesk ? "" : "📢 "}תזכורת קבוצתית עם שמות החוסרות ({countAtt("pending")})
+        </button>
+      )}
+      {!nu && !eventPassed && countAtt("pending") > 0 && (
+        <div style={isDesk ? { fontSize: 12.5, color: "var(--st-mu)", lineHeight: 1.5, marginBottom: 14 } : { fontSize: 11, color: "#94a3b8", textAlign: "center", marginBottom: 14, fontStyle: "italic" }}>
+          {isDesk ? "התזכורת האישית" : "הטקסט"}: "היי, ראיתי שלא סימנת הגעה לאימון/משחק למחר. את מתכוונת להגיע?"
         </div>
-      </>)}
+      )}
     </>
   );
 
@@ -607,7 +674,7 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
         </button>
       )}
       {/* טלפון: מקובץ לפי מצב, מי שטרם ענתה ראשונה עם תזכורת על השורה */}
-      {!isDesk && ["pending", "coming", "notcoming"].map(k => {
+      {nu && ["pending", "coming", "notcoming"].map(k => {
         const list = getList(k);
         if (!list.length) return null;
         const remind = k === "pending" && !eventPassed;
@@ -638,6 +705,36 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
           </section>
         );
       })}
+      {!isDesk && !nu && roster.map(p => {
+        const prof = playerProfiles[p.id] || {};
+        const rec = attendance[`${nextEvent.id}_${p.id}`];
+        const status = rec?.status;
+        const edited = rec?.adminEdit;
+        return (
+          <div key={p.id} style={{ background: "white", borderRadius: 10, padding: "10px 12px", marginBottom: 8, border: "1px solid #e2e8f0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              {prof.photo ? <img src={prof.photo} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                : <div style={{ width: 36, height: 36, borderRadius: "50%", background: pc, color: sc, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>{p.name[0]}</div>}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{p.name}</div>
+                {rec?.note && <div style={{ fontSize: 11, color: "#6b7280", fontStyle: "italic" }}>"{rec.note}"</div>}
+                {edited && (
+                  <div style={{ fontSize: 10.5, color: "#b45309", fontWeight: 600 }}
+                    title={`שונה על ידי ${edited.by} ב-${new Date(edited.at).toLocaleString("he-IL")}`}>
+                    {edited.from === "coming"
+                      ? "✏️ אישרה הגעה — סומנה על ידך כמי שלא הגיעה"
+                      : "✏️ לא סימנה — סומנה על ידך כמי שהגיעה"}
+                  </div>
+                )}
+              </div>
+              <div style={{ fontSize: 18 }}>
+                {status === "coming" ? "✅" : status === "notcoming" ? "❌" : <span style={{ color: "#94a3b8", fontSize: 13 }}>{eventPassed ? "לא סימנה" : "טרם ענתה"}</span>}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
 
     </>
   );
