@@ -1,0 +1,64 @@
+/* מסך הבית ופאנל הנוכחות בטלפון. צבעי לילה כאן ולא ב-dark.css (שנוצר אוטומטית) */
+.ph { --ph-bg: #fff; --ph-tx: #1e293b; --ph-mu: #55617a; --ph-ln: #e2e8f0; --ph-av: #eef1f8; --ph-ok: #15803d; --ph-no: #c62828; --ph-wa: #137a3a; }
+html[data-theme="dark"] .ph { --ph-bg: #1d2439; --ph-tx: #e6e9f4; --ph-mu: #a9b1c9; --ph-ln: #2e3752; --ph-av: #2a3350; --ph-ok: #4ade80; --ph-no: #ff8a8a; --ph-wa: #137a3a; }
+.ph button { font-family: inherit; }
+.ph-ic { display: inline-flex; vertical-align: -4px; margin-left: 5px; }
+
+/* הפס של המשחק הבא */
+.ph-ng { display: flex; align-items: center; gap: 10px; background: #fff3c4; border: 1px solid #f0cf6a; border-radius: 14px; padding: 8px 12px; margin-bottom: 12px; cursor: pointer; color: #6b2f0c; }
+.ph-ng-t { flex: 1; min-width: 0; line-height: 1.35; }
+.ph-ng-t > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-ng-t small { font-size: 13px; font-weight: 700; }
+.ph-ng-t b { font-size: 15px; font-weight: 800; }
+.ph-ng-t b em { font-style: normal; background: #dc2626; color: #fff; border-radius: 99px; padding: 1px 7px; font-size: 11px; margin-right: 6px; }
+.ph-ng-a { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; }
+.ph-ng-a button { cursor: pointer; font-weight: 800; font-size: 13px; }
+.ph-ng-r { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #a34a08; background: #fffdf5; color: #6b2f0c; }
+.ph-ng-r.on-coming { background: #15803d; border-color: #15803d; color: #fff; }
+.ph-ng-r.on-notcoming { background: #c62828; border-color: #c62828; color: #fff; }
+.ph-ng-l { min-height: 32px; padding: 4px 0 0; background: none; border: 0; color: #6b2f0c; text-decoration: underline; text-underline-offset: 3px; }
+
+/* מי מגיעה — שורה בכרטיס האירוע */
+.ph-who { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin: 12px 0 -10px; padding: 0 2px; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.22); color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; text-align: right; }
+.ph-who b { font-size: 18px; font-weight: 800; margin-left: 3px; }
+.ph-who span + span { margin-right: 12px; }
+.ph-who u { flex: 0 0 auto; font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
+@media (max-width: 375px) { .ph-who { font-size: 13px; } .ph-who span + span { margin-right: 8px; } }
+
+/* חלון השמות */
+.ph-ov { position: fixed; inset: 0; z-index: 1200; background: rgba(8,10,30,.55); display: flex; align-items: flex-end; justify-content: center; }
+.ph-sheet { background: var(--ph-bg); color: var(--ph-tx); width: 100%; max-width: 520px; max-height: 72vh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+.ph-sheet > header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; font-size: 17px; font-weight: 800; border-bottom: 1px solid var(--ph-ln); }
+.ph-sheet > header button { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--ph-mu); font-size: 14px; font-weight: 700; cursor: pointer; }
+.ph-sheet > div { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(18px + env(safe-area-inset-bottom)); }
+.ph-sheet h3, .ph-roll h3 { font-size: 15px; font-weight: 800; margin: 14px 0 6px; color: var(--ph-tx); }
+.ph-sheet h3 b, .ph-roll h3 b { color: var(--ph-mu); margin-right: 4px; }
+.ph-names { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; list-style: none; margin: 0; padding: 0; }
+.ph-names li { display: flex; align-items: center; gap: 9px; min-height: 40px; min-width: 0; font-size: 14.5px; font-weight: 600; }
+.ph-names li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-av { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; background: var(--ph-av); color: var(--ph-tx); box-sizing: border-box; }
+.ph-pending .ph-av { border: 1.5px dashed var(--ph-mu); background-color: transparent; }
+
+/* פאנל מנהלת */
+.ph-top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; min-height: 40px; }
+.ph-top h2 { flex: 1; margin: 0; color: #fff; font-size: 17px; font-weight: 800; text-align: center; }
+.ph-top button { min-height: 40px; }
+.ph-sum { background: var(--ph-bg); border: 1px solid var(--ph-ln); border-radius: 14px; padding: 12px 14px 0; margin-bottom: 12px; color: var(--ph-tx); }
+.ph-sum > b { display: block; font-size: 16px; font-weight: 800; }
+.ph-sum > small { display: block; font-size: 13.5px; color: var(--ph-mu); margin-top: 1px; }
+.ph-cnt { display: flex; border-top: 1px solid var(--ph-ln); margin-top: 10px; }
+.ph-cnt button { flex: 1; min-height: 50px; background: none; border: 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ph-mu); padding: 0 2px; white-space: nowrap; }
+.ph-cnt button + button { border-right: 1px solid var(--ph-ln); }
+.ph-cnt b { font-size: 20px; font-weight: 800; color: var(--ph-tx); margin-left: 4px; vertical-align: -1px; }
+.ph-roll { background: var(--ph-bg); border: 1px solid var(--ph-ln); border-radius: 14px; padding: 0 14px 4px; margin-bottom: 12px; color: var(--ph-tx); }
+.ph-roll.ph-pending { border: 2px solid var(--ph-hi); }
+html[data-theme="dark"] .ph-roll.ph-pending { border-color: #a5b0ff; }
+.ph-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--ph-ln); padding: 4px 0; }
+.ph-row > span { flex: 1; min-width: 0; }
+.ph-row > span b { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.ph-row small { display: block; font-size: 12.5px; color: var(--ph-mu); line-height: 1.4; }
+.ph-row > small { flex: 0 0 auto; }
+.ph-wa { flex: 0 0 auto; min-height: 44px; min-width: 84px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--ph-wa); background: transparent; color: var(--ph-ok); font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.ph-wa.sent { border-color: var(--ph-ln); color: var(--ph-mu); }
+.ph-all { display: block; width: 100%; min-height: 46px; margin: 4px 0 10px; border: 0; border-radius: 11px; background: var(--ph-wa); color: #fff; font-size: 14.5px; font-weight: 800; cursor: pointer; }
+.ph button:focus-visible, .ph-ng:focus-visible { outline: 3px solid #f5c842; outline-offset: 2px; }

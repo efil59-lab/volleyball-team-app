@@ -4,6 +4,7 @@ import "@fontsource-variable/heebo"; // פונט עברי — קובץ אחד ל
 import "./styles/tokens.css";
 import "./styles/index.css";
 import "./styles/dark.css";
+import "./styles/phone.css";
 import "./styles/dark-site.css"; // מצב לילה — פעיל רק כש-<html data-theme="dark">
 import { getThemePref, resolveMode } from "./lib/theme";
 
