@@ -183,7 +183,7 @@ function RsvpSheet({ g, status, who, onPick, onClose }) {
   );
 }
 
-export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false, live = false }) {
+export default function NextGameStrip({ events, archive, current, statusOf, onRsvp, whoFor, halls = false, live = false, desk = false }) {
   const [open, setOpen] = useState(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
@@ -216,6 +216,22 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
   return (
     <>
       <style>{NGS_CSS}</style>
+      {desk ? (() => {
+        // אתר המחשב: שורה שקטה מתחת לאירוע הקרוב, אותן פעולות (site.css)
+        const st = statusOf ? statusOf(g) : null;
+        const n = whoFor ? whoFor(g).coming.length : 0;
+        return (
+          <div className="st-ng">
+            <span className="st-ng-d"><b className="st-num">{formatShort(g.date)}</b><span>{when}</span></span>
+            <span className="st-ng-t">
+              <b>{current && current.type === "game" ? "המשחק הבא בתור" : "המשחק הבא"}: מול {g.opponent || "—"}{newIds.has(String(g.id)) && <em>חדש</em>}</b>
+              <span>יום {"אבגדהוש"[new Date(g.date + "T12:00:00").getDay()]}׳ · {g.time}{g.location ? ` · ${g.location}` : ""}{onRsvp && whoFor ? ` · ${n === 0 ? "עדיין אין אישורי הגעה" : n === 1 ? "אחת כבר מגיעה" : `${n} כבר מגיעות`}` : ""}</span>
+            </span>
+            <button className="st-p-link" onClick={openSheet}>לכל המשחקים ←</button>
+            {onRsvp && <button className={"st-ng-b" + (st ? " st-" + st : "")} onClick={openRsvp}>{st === "coming" ? "✓ מגיעה" : st === "notcoming" ? "✕ לא מגיעה" : "אישור הגעה"}</button>}
+          </div>
+        );
+      })() : (<>
       {/* לחיצה על הפס (ימין ומרכז) = אישור הגעה; "לכל המשחקים" משמאל = רשימת המשחקים (אפי, 21.11.26).
           בלי אישור הגעה (צופה) — כל הפס פותח את המשחקים. */}
       <div onClick={onRsvp ? openRsvp : openSheet} role="button" className={"ngs" + (calling ? " call" : "")}
@@ -255,6 +271,7 @@ export default function NextGameStrip({ events, archive, current, statusOf, onRs
           <span style={{ color: "#78350f", fontSize: 11.5, fontWeight: 800, textDecoration: "underline", whiteSpace: "nowrap" }}>לכל המשחקים ←</span>
         </div>
       </div>
+      </>)}
       {open && <GamesSheet events={events} archive={archive} newIds={sheetNew} halls={halls} live={live} onClose={() => setOpen(false)} />}
       {rsvpOpen && onRsvp && <RsvpSheet g={g} status={statusOf ? statusOf(g) : null} who={whoFor ? whoFor(g) : null} onClose={() => setRsvpOpen(false)}
         onPick={async (s) => { setRsvpOpen(false); try { await onRsvp(g, s); } catch (e) { console.error("early rsvp:", e); } }} />}

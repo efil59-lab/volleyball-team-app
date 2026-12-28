@@ -467,11 +467,9 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
     setDeskHome(false);
     setTab(key);
   }
-  // "מי מגיעה" קיים רק כשיש אירוע קרוב — קישור לעוגן שאינו קיים לא עושה כלום
-  // וזה נראה כמו תקלה. אותה בדיקה שמסתירה את הסקשן מסתירה את הקישור אליו.
+  // "מי מגיעה" הוא המגרש שליד האירוע הקרוב, ולכן אין לו קישור נפרד.
   const deskAnchors = [
     { id: "st-next", label: "האירוע הקרוב" },
-    ...(nextEvent ? [{ id: "st-team", label: "מי מגיעה" }] : []),
     ...(isViewer ? [] : [{ id: "st-season", label: "העונה שלי" }]),
     ...(noSocial ? [] : [{ id: "st-feed", label: "מהקבוצה" }]),
   ];
@@ -528,12 +526,12 @@ function PlayerScreen({ player, events, attendance, players, notifications, game
       onApplause={sendApplause}
       onOpen={goDesk}
       tourCard={showTour ? <TournamentCard t={tour} state={tourState} now={now} size={tourLive ? "auto" : "slim"} onOpen={() => goDesk("tournament")} /> : null}
-      nextGameStrip={<NextGameStrip events={events} archive={archive} current={nextEvent}
+      nextGameStrip={<NextGameStrip desk events={events} archive={archive} current={nextEvent}
         statusOf={(ev) => (attendance[`${ev.id}_${player.id}`] || {}).status || null}
         onRsvp={!isViewer ? earlyRsvp : undefined}
         halls={HALLS_FOR_ALL || isGhost}
         whoFor={(ev) => ({ coming: roster.filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "coming").map(p => p.name), notcoming: roster.filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "notcoming").map(p => p.name) })} />}
-      calendarCard={<CalendarSubscribe pc={pc} />}
+      calendarCard={<CalendarSubscribe pc={pc} desk />}
       onProfile={openProfileEditor}
     />
   );

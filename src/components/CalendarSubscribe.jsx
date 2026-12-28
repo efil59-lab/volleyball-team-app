@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "../site/icons";
 import { useBack } from "../lib/back";
 import { calendarLinkRemote } from "../lib/db";
 
@@ -10,7 +11,7 @@ import { calendarLinkRemote } from "../lib/db";
 // מגיע גם ליומן סמסונג. מנוי URL באנדרואיד לא עבד מהטלפון (נבדק 21.11.26).
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-export default function CalendarSubscribe({ pc }) {
+export default function CalendarSubscribe({ pc, desk = false }) {
   const [open, setOpen] = useState(false);
   useBack(open, () => setOpen(false));
   const [link, setLink] = useState(null);
@@ -32,12 +33,12 @@ export default function CalendarSubscribe({ pc }) {
   return (
     <>
       <button onClick={start} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, background: "white", border: "1px solid #e2e8f0", borderRadius: 14, padding: "13px 14px", cursor: "pointer", textAlign: "right", fontFamily: "inherit", marginBottom: 14, boxShadow: "0 2px 8px rgba(26,35,126,0.06)" }}>
-        <span style={{ fontSize: 26 }}>📅</span>
+        {desk ? <Icon name="calendar" size={22} /> : <span style={{ fontSize: 26 }}>📅</span>}
         <span style={{ flex: 1 }}>
           <b style={{ display: "block", fontSize: 14.5, color: "#1e293b" }}>לוח הקבוצה ביומן שלי</b>
           <span style={{ fontSize: 12, color: "#64748b" }}>פעם אחת — ומאז כל אימון ומשחק מופיעים ביומן של הטלפון</span>
         </span>
-        <span style={{ color: pc, fontSize: 18 }}>←</span>
+        <span style={{ color: desk ? "var(--st-link)" : pc, fontSize: 18 }}>←</span>
       </button>
 
       {open && (

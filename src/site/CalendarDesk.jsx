@@ -88,7 +88,7 @@ export default function CalendarDesk({
           {/* תמיד גלוי (קודם הופיע רק בחודש אחר, ולכן לא נמצא). מחזיר לחודש
               הנוכחי ופותח את היום בטור הצד. */}
           <button className={"st-cal-today" + (onThis && selected === today ? " st-here" : "")}
-            onClick={() => { setCur({ y: now.getFullYear(), m: now.getMonth() }); setSel(today); }}>↩︎ חזרה להיום</button>
+            onClick={() => { setCur({ y: now.getFullYear(), m: now.getMonth() }); setSel(today); }}>חזרה להיום</button>
           {/* במחשב החץ שמצביע ימינה מוביל קדימה, כמו בדפדפן (בקשת אפי 28.9.26).
               בטלפון נשאר ההפך — ▶ מימין אחורה — ושם זה עובד טוב. */}
           <div className="st-cal-arrows">
@@ -101,7 +101,7 @@ export default function CalendarDesk({
           <span><i className="st-lg-gm" />משחק</span>
           <span><i className="st-lg-past" />הסתיים · כמה הגיעו</span>
           {showTour && <span><i className="st-lg-tour" />{tour.short}</span>}
-          <span>🎂 יום הולדת</span>
+          <span><i className="st-lg-bd" />יום הולדת</span>
         </div>
         <div className="st-cal-grid">
           {DOW.map((d) => <div key={d} className="st-cal-dow">{d}</div>)}
@@ -129,8 +129,8 @@ export default function CalendarDesk({
                     const k = e.cancelled ? " st-cx" : past ? " st-past" : e.type === "game" ? " st-gm" : " st-tr";
                     return (
                       <span key={e.id} className={"st-cal-chip" + k} title={past ? `${came} מתוך ${roster.length} הגיעו` : undefined}>
-                        {/* אירוע שהסתיים: סמל + כמה הגיעו — המילה "אימון" לא נכנסת לצד המספר ברוחב משבצת */}
-                        <span>{e.type === "game" ? "🏆" : "🏋️"}{past ? "" : " " + e.time + (e.type === "game" ? (e.opponent ? " " + e.opponent : " משחק") : " אימון")}</span>
+                        {/* אירוע שהסתיים: סוג + כמה הגיעו */}
+                        <span>{past ? (e.type === "game" ? "משחק" : "אימון") : e.time + (e.type === "game" ? (e.opponent ? " " + e.opponent : " משחק") : " אימון")}</span>
                         {past && <b className="st-num">{came}/{roster.length}</b>}
                         {!past && !e.cancelled && myStatus(e) === "coming" && <b>✓</b>}
                       </span>
@@ -141,7 +141,7 @@ export default function CalendarDesk({
                       <span>🏐 {g.stage === "group" ? g.time + " " + describeGame(tour, results, g).opp : describeGame(tour, results, g).title}</span>
                     </span>
                   ))}
-                  {bd.length > 0 && <span className="st-cal-bd">🎂 {bd.map((p) => p.name).join(", ")}</span>}
+                  {bd.length > 0 && <span className="st-cal-bd">{bd.map((p) => p.name).join(", ")}</span>}
                 </span>
                 {inTour && date === tour.start && <span className="st-cal-tour">☀️ {tour.name} · {tour.city}</span>}
                 {inTour && date !== tour.start && <span className={"st-cal-tour" + (date === tour.end ? " st-end" : "")} aria-hidden />}
@@ -183,11 +183,11 @@ export default function CalendarDesk({
             const mine = myStatus(ev);
             return (
               <div key={ev.id} className="st-cal-ev">
-                <p className="st-cal-ev-t">{ev.type === "game" ? `🏆 משחק${ev.opponent ? " מול " + ev.opponent : ""}` : "🏋️ אימון"} · <span className="st-num">{ev.time}</span></p>
-                {ev.location && <p className="st-cal-ev-l">📍 {ev.location}</p>}
+                <p className="st-cal-ev-t">{ev.type === "game" ? `משחק${ev.opponent ? " מול " + ev.opponent : ""}` : "אימון"} · <span className="st-num">{ev.time}</span></p>
+                {ev.location && <p className="st-cal-ev-l">{ev.location}</p>}
                 {player && !player.viewer && (
                   <p className={"st-cal-mine" + (mine ? " st-" + mine : "")}>
-                    {mine === "coming" ? "✅ סימנת שאת מגיעה" : mine === "notcoming" ? "❌ סימנת שאינך מגיעה" : "❓ עוד לא סימנת"}
+                    {mine === "coming" ? "✓ סימנת שאת מגיעה" : mine === "notcoming" ? "✕ סימנת שאינך מגיעה" : "עוד לא סימנת"}
                   </p>
                 )}
                 {yes.length > 0 && <><h5 className="st-ok">מגיעות · {yes.length}</h5>
@@ -207,7 +207,7 @@ export default function CalendarDesk({
             );
           })}
           {selBdays.map((p) => (
-            <p key={p.id} className="st-cal-bday">🎂 יום ההולדת של {p.name}</p>
+            <p key={p.id} className="st-cal-bday">יום ההולדת של {p.name}</p>
           ))}
         </div>
 

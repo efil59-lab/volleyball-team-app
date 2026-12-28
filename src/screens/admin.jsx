@@ -437,8 +437,8 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
   const BirthdayBanners = () => (
     <>
       {birthdaysTomorrow.length > 0 && (
-        <div style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: "12px 16px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 28 }}>🎂</span>
+        <div className="bday-ban" style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: "12px 16px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
+          {!isDesk && <span style={{ fontSize: 28 }}>🎂</span>}
           <div>
             <div style={{ fontWeight: 800, color: "#92400e", fontSize: 14 }}>תזכורת: יום הולדת מחר!</div>
             <div style={{ fontSize: 13, color: "#a16207", fontWeight: 600 }}>{birthdaysTomorrow.map(p => p.name).join(", ")} — אל תשכחי לברך 🎉</div>
@@ -446,8 +446,8 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
         </div>
       )}
       {birthdaysToday.length > 0 && (
-        <div style={{ background: "linear-gradient(135deg, #fce7f3, #fbcfe8)", border: "1px solid #f9a8d4", borderRadius: 12, padding: "12px 16px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 28 }}>🎉</span>
+        <div className="bday-ban" style={{ background: "linear-gradient(135deg, #fce7f3, #fbcfe8)", border: "1px solid #f9a8d4", borderRadius: 12, padding: "12px 16px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
+          {!isDesk && <span style={{ fontSize: 28 }}>🎉</span>}
           <div>
             <div style={{ fontWeight: 800, color: "#9d174d", fontSize: 14 }}>יום הולדת היום!</div>
             <div style={{ fontSize: 13, color: "#be185d", fontWeight: 600 }}>{birthdaysToday.map(p => p.name).join(", ")} חוגגת היום 🥳</div>
@@ -540,10 +540,10 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
         <button key={ev.id} className={"vb-evtab" + (on ? " on" : "")} aria-pressed={on}
           onClick={() => { setViewId(ev.id === upcoming.id ? null : ev.id); setWaOpen(false); setAttModal(null); }}
           style={{ flex: 1, minWidth: 0, textAlign: "center", cursor: "pointer", fontFamily: "inherit", borderRadius: 12, padding: "9px 6px",
-            border: on ? `2px solid ${pc}` : "1px solid #e2e8f0", background: on ? pc : "#f8fafc", color: on ? "#fff" : "#475569" }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800 }}>{ev.type === "training" ? "🏋️ אימון" : "🏆 משחק"} · {when}</div>
+            border: on ? `2px solid ${isDesk ? "var(--st-fill)" : pc}` : "1px solid #e2e8f0", background: on ? (isDesk ? "var(--st-fill)" : pc) : "#f8fafc", color: on ? (isDesk ? "var(--st-on-court)" : "#fff") : "#475569" }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800 }}>{(isDesk ? ["אימון", "משחק"] : ["🏋️ אימון", "🏆 משחק"])[ev.type === "training" ? 0 : 1]} · {when}</div>
           {ev.type === "game" && ev.opponent && <div style={{ fontSize: 12.5, fontWeight: 700, opacity: on ? 0.95 : 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>מול {shortOpp(ev.opponent)}</div>}
-          <div style={{ fontSize: 11.5, fontWeight: 700, opacity: on ? 0.9 : 0.75, marginTop: 1 }}>✅ {yes} · ❌ {no}</div>
+          <div style={{ fontSize: isDesk ? 12.5 : 11.5, fontWeight: 700, opacity: on ? 0.9 : 0.75, marginTop: 1 }}>{isDesk ? (on ? "מוצג למטה" : `${yes} מגיעות · ${no} לא`) : `✅ ${yes} · ❌ ${no}`}</div>
         </button>
       );
     };
@@ -556,7 +556,7 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
       <BirthdayBanners />
       <div style={S.card}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <div style={{ fontWeight: 700, color: pc, fontSize: 13 }}>{nextEvent.type === "training" ? "🏋️ אימון" : nextEvent.opponent ? `🏆 משחק מול ${shortOpp(nextEvent.opponent)}` : "🏆 משחק"}</div>
+          <div style={{ fontWeight: 700, color: isDesk ? "var(--st-link)" : pc, fontSize: 13 }}>{isDesk ? "" : nextEvent.type === "training" ? "🏋️ " : "🏆 "}{nextEvent.type === "training" ? "אימון" : nextEvent.opponent ? `משחק מול ${shortOpp(nextEvent.opponent)}` : "משחק"}</div>
           {evPhase !== "before" && (
             <span style={{ flexShrink: 0, borderRadius: 20, padding: "3px 11px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
               background: evPhase === "live" ? "#dcfce7" : "#f1f5f9", color: evPhase === "live" ? "#166534" : "#64748b" }}>
@@ -565,12 +565,13 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
           )}
         </div>
         <div style={{ fontWeight: 800, fontSize: 15, margin: "3px 0" }}>{formatDate(nextEvent.date)} • {nextEvent.time}</div>
-        <div style={{ color: "#64748b", fontSize: 13 }}>📍 {nextEvent.location}</div>
+        <div style={{ color: "#64748b", fontSize: 13 }}>{isDesk ? "" : "📍 "}{nextEvent.location}</div>
       </div>
       <LiveUnlistedReminders events={events} archive={archive} upd={upd} notify={notify} />
       {nextEvent.type === "game" && liveAdminVisible() && <LiveAdmin key={nextEvent.id} ev={nextEvent} events={events} upd={upd} askConfirm={askConfirm} notify={notify} pc={pc} />}
 
-      <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+      {/* במחשב הספירה כבר ברצועה שלמעלה ובכותרות הרשימה */}
+      {!isDesk && <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
         {[["coming",evWords.coming,"#22c55e"],["notcoming",evWords.notcoming,"#ef4444"],["pending",evWords.pending,"#f5a623"]].map(([s,label,color]) => (
           <button key={s} data-att onClick={() => setAttModal(s)}
             style={{ flex: 1, background: "white", border: `2px solid ${color}30`, borderRadius: 12, padding: "10px 4px", cursor: "pointer", textAlign: "center" }}>
@@ -578,15 +579,16 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
             <div style={{ fontSize: 10, color: "#94a3b8" }}>{label}</div>
           </button>
         ))}
-      </div>
+      </div>}
 
-      {!eventPassed && countAtt("pending") > 0 && (
+      {/* במחשב כפתור התזכורת האישית יושב על השורה של כל שחקנית ברשימה */}
+      {!isDesk && !eventPassed && countAtt("pending") > 0 && (
         <button onClick={sendWAReminder}
           style={{ width: "100%", padding: "10px", background: "#25D366", color: "white", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
           💬 תזכורת אישית בוואטסאפ למי שלא סימנה ({countAtt("pending")}) {waOpen ? "▴" : "▾"}
         </button>
       )}
-      {!eventPassed && waOpen && countAtt("pending") > 0 && (() => {
+      {!isDesk && !eventPassed && waOpen && countAtt("pending") > 0 && (() => {
         const list = getList("pending");
         const left = list.filter(p => waNumber(p) && !waSent[waKey(p)]).length;
         return (
@@ -617,13 +619,13 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
       })()}
       {!eventPassed && countAtt("pending") > 0 && (
         <button onClick={() => shareGroupReminder()}
-          style={{ width: "100%", padding: "10px", background: "white", color: "#16a34a", border: "2px solid #25D366", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-          📢 תזכורת קבוצתית עם שמות החוסרות ({countAtt("pending")})
+          style={{ width: "100%", padding: "10px", background: isDesk ? "#137a3a" : "white", color: isDesk ? "#fff" : "#16a34a", border: isDesk ? "2px solid #137a3a" : "2px solid #25D366", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+          {isDesk ? "" : "📢 "}תזכורת קבוצתית עם שמות החוסרות ({countAtt("pending")})
         </button>
       )}
       {!eventPassed && countAtt("pending") > 0 && (
-        <div style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginBottom: 14, fontStyle: "italic" }}>
-          הטקסט: "היי, ראיתי שלא סימנת הגעה לאימון/משחק למחר. את מתכוונת להגיע?"
+        <div style={isDesk ? { fontSize: 12.5, color: "var(--st-mu)", lineHeight: 1.5, marginBottom: 14 } : { fontSize: 11, color: "#94a3b8", textAlign: "center", marginBottom: 14, fontStyle: "italic" }}>
+          {isDesk ? "התזכורת האישית" : "הטקסט"}: "היי, ראיתי שלא סימנת הגעה לאימון/משחק למחר. את מתכוונת להגיע?"
         </div>
       )}
     </>
@@ -648,7 +650,7 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
           ← חזרה לאירוע הקרוב
         </button>
       )}
-      {roster.map(p => {
+      {!isDesk && roster.map(p => {
         const prof = playerProfiles[p.id] || {};
         const rec = attendance[`${nextEvent.id}_${p.id}`];
         const status = rec?.status;
@@ -694,34 +696,47 @@ function AdminAttendance({ players, events, archive, attendance, playerProfiles,
     </>
   );
 
-  // בדסקטופ: הרשימה מקבלת את הרוחב, והסיכום עובר לצד. מי שטרם ענתה מקבלת
-  // כאן שורה משלה עם כפתור נדנוד — בסרגל העליון יש רק המספר, ולנדנד צריך שם.
+  // בדסקטופ: הרשימה מקובצת לפי מצב, ומי שטרם ענתה ראשונה — היא זו שדורשת
+  // פעולה, ולכן כפתור התזכורת יושב על השורה שלה. הסיכום עובר לצד.
   if (isDesk) {
-    const pending = getList("pending");
+    const group = (k, label) => {
+      const list = roster.filter(p => (attendance[`${nextEvent.id}_${p.id}`]?.status || "pending") === k);
+      if (!list.length) return null;
+      return (
+        <section key={k} className={"st-roll st-" + k}>
+          <h3>{label} <b className="st-num">{list.length}</b></h3>
+          <div className="st-roll-g">
+            {list.map(p => {
+              const prof = playerProfiles[p.id] || {};
+              const rec = attendance[`${nextEvent.id}_${p.id}`];
+              const edited = rec?.adminEdit;
+              const sent = !!waSent[waKey(p)];
+              return (
+                <div key={p.id} className="st-roll-r">
+                  {prof.photo ? <img src={prof.photo} alt="" /> : <i aria-hidden>{String(p.name).trim().slice(0, 2)}</i>}
+                  <span className="st-roll-n">
+                    <b>{p.name}</b>
+                    {rec?.note && <small>"{rec.note}"</small>}
+                    {edited && <small className="st-ed" title={`שונה על ידי ${edited.by} ב-${new Date(edited.at).toLocaleString("he-IL")}`}>
+                      {edited.from === "coming" ? "אישרה הגעה — סומנה על ידך כמי שלא הגיעה" : "לא סימנה — סומנה על ידך כמי שהגיעה"}</small>}
+                  </span>
+                  {k === "pending" && !eventPassed && !waNumber(p) && <span className="st-roll-x">אין מספר וואטסאפ</span>}
+                  {k === "pending" && !eventPassed && waNumber(p) && (
+                    <button onClick={() => sendWAOne(p)} title={`תזכורת בוואטסאפ ל${p.name}`}>{sent ? "נשלח ✓" : "תזכורת"}</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      );
+    };
     return (
       <div className="st-dash">
-        <div className="st-dash-main">{tabsBlock}{listBlock}</div>
-        <aside className="st-dash-side">
-          {summaryBlock}
-          {pending.length > 0 && (
-            <div className="st-dash-pend">
-              <h3>{evWords.pending} · {pending.length}</h3>
-              {pending.map(p => {
-                const wa = (playerProfiles[p.id] || {}).whatsapp;
-                return (
-                  <div key={p.id} className="st-dash-pend-row">
-                    <span>{p.name}</span>
-                    {wa && !eventPassed && (
-                      <button onClick={() => sendWAOne(p)} title={`תזכורת ל${p.name}`}
-                        style={waSent[waKey(p)] ? { background: "#dcfce7", color: "#166534", fontWeight: 800 } : undefined}>
-                        {waSent[waKey(p)] ? "✓" : "💬"}</button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </aside>
+        <div className="st-dash-main">{tabsBlock}{listBlock}
+          {group("pending", evWords.pending)}{group("coming", evWords.coming)}{group("notcoming", evWords.notcoming)}
+        </div>
+        <aside className="st-dash-side">{summaryBlock}</aside>
         {modals}
       </div>
     );

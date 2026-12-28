@@ -123,7 +123,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
 
   // הפס הצהוב של המשחק הבא — אותו רכיב בטלפון ובמחשב (אפי, 21.11.26)
   const gameStrip = (m) => m ? (
-    <NextGameStrip events={events} archive={archive} current={nextEvent}
+    <NextGameStrip desk={isDesktop} events={events} archive={archive} current={nextEvent}
       halls={HALLS_FOR_ALL || !!m.ghost} live={liveViewVisible(m)}
       statusOf={(ev) => (attendance[`${ev.id}_${m.id}`] || {}).status || null}
       whoFor={(ev) => ({ coming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "coming").map(p => p.name), notcoming: rosterOf(players).filter(p => (attendance[`${ev.id}_${p.id}`] || {}).status === "notcoming").map(p => p.name) })}
@@ -163,7 +163,7 @@ function HomeScreen({ players, events, archive, attendance, settings, notificati
             myNote={me && nextEvent ? (attendance[`${nextEvent.id}_${me.id}`] || {}).note || "" : ""}
             onSelectPlayer={onSelectPlayer}
             onOpenMine={() => onSelectPlayer(me)}
-            onOpenTab={() => onSelectPlayer(me)}
+            onOpenTab={(t) => { try { sessionStorage.setItem("openTab", t); } catch {} onSelectPlayer(me); }}
             onSwitchUser={() => setForceRoster(true)}
             onAdmin={showAdminEntry ? onAdmin : null} onAbout={onAbout} onPurchase={onPurchase} pc={pc} sc={sc}
             superAdminHandlers={lp}

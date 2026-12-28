@@ -1,9 +1,15 @@
 // כפתור מצב התצוגה: אוטומטי 🌓 → יום ☀️ → לילה 🌙 → אוטומטי.
 // variant="onDark" — על כותרת כחולה (טלפון, מסטהד); "plain" — על רקע בהיר.
+import Icon from "../site/icons";
 import { useThemePref, THEME_ICON, THEME_LABEL } from "../lib/theme";
 
 export default function ThemeToggle({ variant = "onDark", style }) {
   const [pref, cycle] = useThemePref();
+  if (variant === "site") return ( // אתר המחשב: אייקון קו, הצבע מ-site.css
+    <button className="st-theme" onClick={cycle} title={THEME_LABEL[pref]} aria-label={`מראה: ${THEME_LABEL[pref]}. לחיצה מחליפה`}>
+      <Icon name={pref === "auto" ? "auto" : pref === "light" ? "sun" : "moon"} />
+    </button>
+  );
   const base = variant === "onDark"
     ? { background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.3)", color: "white" }
     : { background: "transparent", border: "1px solid #e2e8f0", color: "#475569" };

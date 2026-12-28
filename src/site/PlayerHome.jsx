@@ -11,9 +11,8 @@
 import { useMemo } from "react";
 import { formatShort, countdownLabel, alreadyApplaudedToday, attendanceWords, rosterOf, isBirthdayToday, todayStr, monthDay, greeting } from "../lib/utils";
 import HolidayBanner from "../components/HolidayBanner";
-import { Court, TallyBoard, WhoGroups } from "./Site";
+import { CourtBoard, EventHead, RsvpButtons } from "./Site";
 
-const HE_MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const HE_MONTHS_SHORT = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"];
 
 function initials(name) {
@@ -34,28 +33,7 @@ export default function PlayerHome({
   const evWords = attendanceWords(evPhase);
   const roster = rosterOf(players);
   const my = myRecord?.status || null;
-  const counts = useMemo(() => {
-    if (!nextEvent) return { coming: 0, notcoming: 0, pending: roster.length };
-    let coming = 0, notcoming = 0, pending = 0;
-    for (const p of roster) {
-      const s = attendance[`${nextEvent.id}_${p.id}`]?.status;
-      if (s === "coming") coming++;
-      else if (s === "notcoming") notcoming++;
-      else pending++;
-    }
-    return { coming, notcoming, pending };
-  }, [nextEvent, roster, attendance]);
-
-  const when = useMemo(() => {
-    if (!nextEvent) return null;
-    const d = new Date(nextEvent.date + "T12:00:00");
-    return {
-      weekday: d.toLocaleDateString("he-IL", { weekday: "long" }),
-      day: d.getDate(),
-      month: HE_MONTHS[d.getMonth()],
-      pill: evState ? evState.pill : countdownLabel(nextEvent.date),
-    };
-  }, [nextEvent, evPhase, evState]);
+  const when = nextEvent ? { pill: evState ? evState.pill : countdownLabel(nextEvent.date) } : null;
 
   // ── העונה שלי ────────────────────────────────────────────────────────────
   const season = useMemo(() => {
@@ -136,53 +114,29 @@ export default function PlayerHome({
   const pollTotal = poll ? Object.keys(poll.votes || {}).length : 0;
   const myVote = poll ? (poll.votes || {})[player.id] : undefined;
 
-  const evKind = nextEvent
-    ? (nextEvent.type === "training" ? "🏋️ אימון" : nextEvent.opponent ? `🏆 משחק מול ${String(nextEvent.opponent).replace(/\s*\([^)]*\)/g, "").trim() || nextEvent.opponent}` : "🏆 משחק")
-    : null;
-
   return (
     <>
       {/* ── האירוע הקרוב ─────────────────────────────────────────────────── */}
-      <section className="st-p-hero" id="st-next">
-        <Court />
+      <section className={"st-p-hero" + (nextEvent ? "" : " st-solo")} id="st-next">
         <div className="st-p-hero-in">
           <div className="st-p-hero-main">
             <p className="st-p-eyebrow">
-              {greeting()}, {player.name} 👋
+              {greeting()}, {player.name}
               {onProfile && (
-                <button type="button" className="st-p-prof" onClick={onProfile}>✏️ פרופיל והתראות</button>
+                <button type="button" className="st-p-prof" onClick={onProfile}>פרופיל והתראות</button>
               )}
             </p>
             {nextEvent ? (
               <>
-                <div className="st-p-pills">
-                  <span className="st-pill">{evKind}</span>
-                  {when.pill && <span className={"st-pill st-gold" + (evPhase === "live" ? " st-live" : "")}>{when.pill}</span>}
-                </div>
-                <h1 className="st-p-h1">{when.weekday}, <em className="st-num">{when.day}</em> ב{when.month}</h1>
-                <p className="st-p-meta">
-                  <span>⏰ <b className="st-num">{nextEvent.time}</b></span>
-                  {nextEvent.location ? <span>📍 {nextEvent.location}</span> : null}
-                </p>
+                <EventHead ev={nextEvent} pill={when.pill} live={evPhase === "live"} />
                 {/* צופה אינה מסמנת נוכחות — המספר שבשבילו היא כאן נמצא בלוח שבצד */}
                 {isViewer ? (
-                  <p className="st-p-saved">👁️ את רשומה כצופה ואינך מסמנת נוכחות.</p>
+                  <p className="st-p-saved">את רשומה כצופה ואינך מסמנת נוכחות.</p>
                 ) : evPhase !== "before" ? (
                   <p className="st-p-saved st-strong">{evState && evState.line}</p>
                 ) : (
                   <>
-                    <div className="st-p-rsvp">
-                      <button
-                        className={"st-p-rbtn st-yes" + (my === "coming" ? " st-on" : "")}
-                        aria-pressed={my === "coming"}
-                        onClick={() => onRSVP("coming")}
-                      >✅ אני מגיעה</button>
-                      <button
-                        className={"st-p-rbtn st-no" + (my === "notcoming" ? " st-on" : "")}
-                        aria-pressed={my === "notcoming"}
-                        onClick={() => onRSVP("notcoming")}
-                      >❌ לא מגיעה</button>
-                    </div>
+                    <RsvpButtons status={my} onRSVP={onRSVP} />
                     <p className="st-p-saved">
                       {my === "coming" ? "נשמר — סימנת שאת מגיעה. אפשר לשנות בכל רגע."
                         : my === "notcoming" ? "נשמר — סימנת שאינך מגיעה. אפשר לשנות בכל רגע."
@@ -197,12 +151,12 @@ export default function PlayerHome({
                 <h1 className="st-p-h1">אין אירוע קרוב</h1>
                 <p className="st-p-meta">כשהמנהלת תקבע אימון או משחק הוא יופיע כאן, ותקבלי תזכורת יום לפני.</p>
                 <div className="st-p-rsvp">
-                  <button className="st-p-rbtn" onClick={() => onOpen("calendar")}>🗓️ הלוח המלא</button>
+                  <button className="st-p-rbtn" onClick={() => onOpen("calendar")}>הלוח המלא</button>
                 </div>
               </>
             )}
           </div>
-          {nextEvent && <TallyBoard counts={counts} words={evWords} live={evPhase === "before"} />}
+          {nextEvent && <CourtBoard roster={roster} attendance={attendance} eventId={nextEvent.id} playerProfiles={playerProfiles} meId={player.id} words={evWords} />}
         </div>
       </section>
 
@@ -210,21 +164,9 @@ export default function PlayerHome({
         <div className="st-p-main">
           {/* המשחק הבא — אותו פס צהוב כמו בטלפון (אפי, 21.11.26) */}
           {nextGameStrip}
-          {/* ── מי מגיעה ───────────────────────────────────────────────────── */}
-          {nextEvent && (
-            <section className="st-p-card" id="st-team">
-              <div className="st-p-sh">
-                <h2>{evWords.heading}</h2>
-                <span className="st-p-note">{roster.length} שחקניות</span>
-              </div>
-              <WhoGroups roster={roster} attendance={attendance} eventId={nextEvent.id}
-                playerProfiles={playerProfiles} meId={player.id} words={evWords} />
-            </section>
-          )}
-
           {/* ── העונה שלי — לצופה אין, ראה הערה ב-player.jsx ─────────────── */}
           {!isViewer && (
-            <section className="st-p-card" id="st-season">
+            <section className="st-p-open" id="st-season">
               <div className="st-p-sh">
                 <h2>העונה שלי</h2>
                 <span className="st-p-note">{season.total} אירועים עד כה</span>
@@ -245,7 +187,7 @@ export default function PlayerHome({
                   <div className="st-p-mystats">
                     <div><b className="st-num">{season.pct}%</b><span>אחוז ההגעה{season.total > 0 ? (season.aboveAvg ? " · מעל הממוצע" : " · מתחת לממוצע") : ""}</span></div>
                     <div><b className="st-num">{season.mine}</b><span>אירועים שהגעת</span></div>
-                    <div><b className="st-num">{season.streak}{season.streak >= 3 ? " 🔥" : ""}</b><span>ברצף האחרון</span></div>
+                    <div><b className="st-num">{season.streak}</b><span>ברצף האחרון</span></div>
                     <div><b className="st-num">{season.rank || "—"}</b><span>מקומך בקבוצה · מתוך {roster.length}</span></div>
                   </div>
                 </>
@@ -256,9 +198,9 @@ export default function PlayerHome({
           {/* ── מהקבוצה ────────────────────────────────────────────────────── */}
           {!noSocial && (
             <section id="st-feed">
-              <div className="st-p-cols">
-                <article className="st-p-card st-p-col">
-                  <div className="st-p-ch">💬 הצ׳אט
+              <div className="st-p-cols st-p-card">
+                <article className="st-p-col">
+                  <div className="st-p-ch">הצ׳אט
                     <button className="st-p-sp st-p-link" onClick={() => onOpen("chat")}>לצ׳אט המלא ←</button>
                   </div>
                   <div className="st-p-cb">
@@ -276,8 +218,8 @@ export default function PlayerHome({
                   </div>
                 </article>
 
-                <article className="st-p-card st-p-col">
-                  <div className="st-p-ch">🗳️ סקר פעיל
+                <article className="st-p-col">
+                  <div className="st-p-ch">סקר פעיל
                     {poll ? <span className="st-p-sp">{pollTotal} {pollTotal === 1 ? "הצביעה" : "הצביעו"}</span> : null}
                   </div>
                   <div className="st-p-cb">
@@ -307,8 +249,8 @@ export default function PlayerHome({
               </div>
 
               {shots.length > 0 && (
-                <article className="st-p-card st-p-photos">
-                  <div className="st-p-ch">📸 תמונות אחרונות
+                <article className="st-p-open st-p-photos">
+                  <div className="st-p-ch">תמונות אחרונות
                     <button className="st-p-sp st-p-link" onClick={() => onOpen("gallery")}>לגלריה ←</button>
                   </div>
                   <div className="st-p-shots">
@@ -323,8 +265,7 @@ export default function PlayerHome({
               )}
 
               {clapTargets.list.length > 0 && (
-                <div className="st-p-card st-p-clap">
-                  <span className="st-p-clap-i" aria-hidden>👏</span>
+                <div className="st-p-open st-p-clap">
                   <span className="st-p-clap-t">
                     <b>כל הכבוד לחברות</b> — שלחי מחיאת כפיים למי שהגיעה ל{clapTargets.label}
                   </span>
@@ -333,7 +274,7 @@ export default function PlayerHome({
                       const done = alreadyApplaudedToday(applause, player.id, p.id);
                       return (
                         <button key={p.id} className="st-p-cbtn" aria-pressed={done} disabled={done} onClick={() => onApplause(p)}>
-                          {done ? "👏 " : ""}{p.name}
+                          {p.name}{done ? " ✓" : ""}
                         </button>
                       );
                     })}
@@ -348,7 +289,6 @@ export default function PlayerHome({
         <aside className="st-side">
           <HolidayBanner slim={isBirthdayToday((playerProfiles[player.id] || {}).birthday)} />
           {tourCard}
-          {calendarCard}
           <div className="st-side-card">
             <h4>הבא בלוח <button className="st-p-link" onClick={() => onOpen("calendar")}>הלוח המלא ←</button></h4>
             {upcoming.length === 0 ? (
@@ -366,9 +306,10 @@ export default function PlayerHome({
               );
             })}
           </div>
+          {calendarCard}
           {bdays.length > 0 && (
             <div className="st-side-card">
-              <h4>🎂 ימי הולדת החודש</h4>
+              <h4>ימי הולדת החודש</h4>
               <p className="st-side-line">
                 {bdays.map((b, i) => <span key={i}>{b.name} · <span className="st-num">{b.day}.{new Date().getMonth() + 1}</span></span>)}
               </p>
