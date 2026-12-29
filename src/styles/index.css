@@ -180,3 +180,11 @@ textarea {
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: 16px !important; }
 }
+
+/* הקישור לאתר האפליקציות (components/EfiLabLink.jsx) */
+.efi-lab { --el-mu: #5b657f; --el-b: #1e293b; display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; min-height: 44px; margin: 0 auto; padding: 0 8px; font-size: 13px; color: var(--el-mu); text-decoration: none; }
+html[data-theme="dark"] .efi-lab { --el-mu: #a8b0c7; --el-b: #e6e9f4; }
+.efi-lab b { color: var(--st-link, var(--el-b)); font-weight: 700; }
+.efi-lab:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.st-foot-legal .efi-lab { margin: 0 -8px; }
+.st-foot-legal { display: flex; align-items: center; justify-content: space-between; gap: 4px 18px; flex-wrap: wrap; }

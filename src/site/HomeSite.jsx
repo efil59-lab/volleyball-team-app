@@ -15,6 +15,7 @@ import { Brand, CourtBoard, EventHead, RsvpButtons } from "./Site";
 import Icon from "./icons";
 import { teamVars } from "./teamColors";
 import ThemeToggle from "../components/ThemeToggle";
+import EfiLabLink from "../components/EfiLabLink";
 import "./site.css";
 
 const HE_MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
@@ -212,7 +213,7 @@ export default function HomeSite({
             <button onClick={onAbout}>אודות</button>
             {onAdmin && <button onClick={onAdmin}>כניסת מנהלת</button>}
           </div>
-          <div className="st-foot-legal">© {new Date().getFullYear()} · נבנה עבור קבוצות כדורשת</div>
+          <div className="st-foot-legal"><span>© {new Date().getFullYear()} · נבנה עבור קבוצות כדורשת</span><EfiLabLink /></div>
         </div>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import { S } from "../styles/S";
 import { useIsDesktop } from "../site/Site";
 import { WHATS_NEW } from "../lib/constants";
 import FeedbackBox from "../components/FeedbackBox";
+import EfiLabLink from "../components/EfiLabLink";
 
 // ── HELP SCREEN ───────────────────────────────────────────────────────────────
 function HelpScreen({ pc, sc, settings, onBack }) {
@@ -107,6 +108,8 @@ function AboutScreen({ pc, sc, settings, onBack, embedded = false }) {
             <div style={{ fontSize: 13, color: pc, fontWeight: 600 }}>תודה שאתן חלק מהקבוצה!</div>
           </div>
         </div>
+        {/* בתוך אתר המחשב (embedded) הקישור כבר בפוטר */}
+        {!(isDesk && embedded) && <div style={{ marginTop: 8 }}><EfiLabLink /></div>}
       </>
   );
 

@@ -11,6 +11,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import Icon from "./icons";
 import { teamVars } from "./teamColors";
 import "@fontsource-variable/rubik"; // כותרות ומספרים באתר בלבד — הקובץ יורד רק כשמשתמשים בו
+import EfiLabLink from "../components/EfiLabLink";
 import "./site.css";
 
 // 1100×600 ולא 1100 בלבד: טלפון שמוחזק לרוחב הוא ~1100 רחב ו-400 גבוה, ובלי
@@ -297,7 +298,8 @@ function SiteFooter({ teamName, extra }) {
         </div>
         <div className="st-foot-links">{extra}</div>
         <div className="st-foot-legal">
-          © {new Date().getFullYear()} · נבנה עבור קבוצות כדורשת
+          <span>© {new Date().getFullYear()} · נבנה עבור קבוצות כדורשת</span>
+          <EfiLabLink />
         </div>
       </div>
     </footer>
